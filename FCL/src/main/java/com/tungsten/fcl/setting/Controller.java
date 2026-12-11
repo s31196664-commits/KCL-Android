@@ -262,10 +262,12 @@ public class Controller implements Cloneable, Observable {
         ButtonStyles.init();
         DirectionStyles.init();
         if (meta.buttonStylesJson != null) {
-            ButtonStyles.addStyles(fromJsonStyleList(JsonParser.parseString(meta.buttonStylesJson)));
+            List<ControlButtonStyle> styles = fromJsonStyleList(JsonParser.parseString(meta.buttonStylesJson));
+            if (styles != null) styles.forEach(ButtonStyles::addStyle);
         }
         if (meta.directionStylesJson != null) {
-            DirectionStyles.addStyles(fromJsonDirectionStyleList(JsonParser.parseString(meta.directionStylesJson)));
+            List<ControlDirectionStyle> styles = fromJsonDirectionStyleList(JsonParser.parseString(meta.directionStylesJson));
+            if (styles != null) styles.forEach(DirectionStyles::addStyle);
         }
 
         List<ControlViewGroup> viewGroups = new ArrayList<>(meta.groups.size());
@@ -632,9 +634,8 @@ public class Controller implements Cloneable, Observable {
                 List<ControlDirectionStyle> directionStyles = fromJsonDirectionStyleList(obj.get("directionStyles"));
                 ButtonStyles.init();
                 DirectionStyles.init();
-                // 批量应用：逐条落盘会让布局导入/默认控制器生成按样式数写盘
-                ButtonStyles.addStyles(buttonStyles);
-                DirectionStyles.addStyles(directionStyles);
+                buttonStyles.forEach(ButtonStyles::addStyle);
+                directionStyles.forEach(DirectionStyles::addStyle);
                 ObservableList<ControlViewGroup> viewGroups = FXCollections.observableList(fromJsonViewGroupList(obj.get("viewGroups")));
 
                 if (controllerVersion < Constants.CONTROLLER_VERSION) {

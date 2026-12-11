@@ -1,130 +1,66 @@
-<div align="center">
-    <img width="75" src="/FCL/src/main/res/drawable/img_app.png"></img>
-</div>
+# KCL Android
 
-<h1 align="center">Fold Craft Launcher</h1>
+<img src="FCL/src/main/res/drawable-nodpi/kcl_mark.png" alt="KCL 图标" width="96">
 
-<div align="center">
+KCL Android 是 KK 做的横屏启动器，用来在安卓手机上装、管和玩 **Minecraft Java 版**。第一次打开，左边是下载、实例和触控布局，右边是账号、当前版本和启动按钮。横着拿手机时，换版本和开游戏都在拇指能碰到的地方。
 
-[![Android CI](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml/badge.svg)](https://github.com/FCL-Team/FoldCraftLauncher/actions/workflows/build.yml)
-![Downloads](https://img.shields.io/github/downloads/FCL-Team/FoldCraftLauncher/total?style=flat-square&color=f18cb9)
-![Release](https://img.shields.io/github/v/release/FCL-Team/FoldCraftLauncher?style=flat-square&color=f18cb9)
+当前源码版本为 **1.0.1**（`versionCode 101`）。手机端有自己的安装包、游戏目录和账号设置。电脑上用的那套请见 [KCL Windows](https://github.com/s31196664-commits/KCL)。
 
-[![Discord](https://img.shields.io/badge/Discord-red?logo=discord&logoColor=white)](https://discord.gg/ffhvuXTwyV)
-[![QQ](https://img.shields.io/badge/QQ-green)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=LwxydGEvBZJnn09sXOjkQo9tuuLcYwx5&authKey=seyY5pPUCIHMWS5FqVryq926T0G2GarSXetpxxV9DJxBVt%2FPcg1vxN%2F%2FXpsCowyk&noverify=0&group_code=762054349)
-[![Sponsor](https://img.shields.io/badge/sponsor-blue?logo=GitHub-Sponsors)](https://afdian.com/@tungs)
+## 先装起来
 
-</div>
+- **手机要求**：Android 8.0（API 26）及以上，系统须支持 `arm64-v8a`。有些手机的处理器是 64 位，系统却是 32 位，这种情况装不了 ARM64 包。
+- **安装包**：到 KCL 的 NAS「杂项 → kcl手机启动器」找对应的 `KCL-Android-<版本>-arm64.apk` 和 SHA-256 校验文件。这个仓库提供源码，NAS 上实际可下载的版本以目录为准。
+- **从旧版升级**：官方签名一致的 0.1.0 和 1.0.0 可以覆盖安装。先别卸载旧版，否则 Android 可能会清掉应用自己的账号和设置。升级前也可以备份存档。
 
-🌍 **语言**  
-简体中文 | [English](./README_EN.md) | [Русский язык](./README_RU.md)
+首次打开时，按提示确认协议、授权访问游戏目录，再点「安装」准备本地运行库。ARM64 包带了 Java 8、17、21 和 25，这一步用的是包内文件。安装中途失败的话，检查剩余空间再重试，已经装好的组件会保留。
 
-> 你说得对，但是[「FoldCraft Launcher」](https://github.com/FCL-Team/FoldCraftLauncher)是由[FCL-Team](https://github.com/FCL-Team)基于[HMCL](https://github.com/HMCL-dev/HMCL)的核心功能，使用[PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)后端开发的[Minecraft](https://www.minecraft.net/) [Java](https://baike.baidu.com/item/Java%E5%B9%B3%E5%8F%B0/3793459)版启动器。启动器运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「JVM」，导引[Java](https://baike.baidu.com/item/Java%E5%B9%B3%E5%8F%B0/3793459)之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的[模组](https://baike.baidu.com/item/%E6%A8%A1%E7%BB%84/58377440)，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「xxException:」的真相。
+接着到「下载」挑一个原版版本，回首页选好账号和版本，点「启动」。第一次试机可以先开一个原版存档，确认能进游戏后再加加载器、模组或光影。安装包里没有 Minecraft 游戏文件，游戏由启动器按所选版本下载。
 
-> ✨ **项目简介**  
-> 「Fold Craft Launcher」是由FCL团队开发的Android平台Minecraft: Java Edition启动器。基于[HMCL](https://github.com/HMCL-dev/HMCL)的核心功能，使用[Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android)后端，让您能在移动设备上畅玩Java版MC，支持模组加载与全版本运行。
+## 平时怎么玩
 
----
+| 想做什么 | 去哪里 |
+| --- | --- |
+| 玩不同版本，或者把两套模组分开 | 在「下载」选版本和兼容的加载器，在「实例管理」整理已有版本。安装 Forge、NeoForge、Fabric 或 Quilt 前，先看所选游戏版本是否支持。 |
+| 接着玩已经存好的整合包 | 从实例管理导入适用的整合包。需要手动搬存档时，可在共享存储的 `KCL/.minecraft` 中找游戏数据。独立实例的存档以该实例实际目录为准。 |
+| 把不顺手的按键挪一挪 | 到「触控」编辑布局。刚上手时，可以先把跳跃、潜行和背包放在自己够得着的位置。 |
+| 和朋友一起玩 | 从左栏进入「联机」查看组网选项，也可以在游戏里用 Java 版的多人游戏。联机能否建立连接取决于网络和所用方式。 |
+| 遇到黑屏、花屏或闪退 | 到「设置」查看渲染器和内存选项。先用同版本原版复测，再一次改一个选项，比较容易找出问题。 |
 
-## 🚀 核心特性
+账号页可以添加本地离线账号。默认构建未配置 KCL 的 Microsoft 应用 ID，正版登录需要项目维护者配置获准的客户端 ID。离线账号适合本地单人，有正版验证要求的服务器仍按其规则认证。
 
-✅ **全版本支持**  
-- 原生支持 Minecraft 全版本（包括最新快照）
-- 模组加载器支持：Forge/NeoForge/LiteLoader/OptiFine/Fabric/Quilt/Cleanroom...
+## 1.0.1 改了什么
 
-⚙️ **功能亮点**  
-- 内置多版本 Java 运行时（Java 8/17/21/25）同时支持导入Java
-- 虚拟鼠标与自定义按键映射
-- 支持 FCL/ZalithLauncher2 控制布局互转，导入 ZL2 布局自动转换
-- 光影支持（需VirGL/Zink/MG渲染器）
-- 动态资源管理（模组/整合包/材质/光影/存档）
-- 个性化主题定制（背景/颜色方案）
-- 支持[渲染器插件化](https://github.com/ShirosakiMio/FCLRendererPlugin)
+- 首页壁纸铺到了两边玻璃面板后面，底色淡了一些，薄荷青侧栏还能看见背景。侧栏开合、页面方向切换和按钮按压用了各自较短的动效。
+- 「设置 → 启动器」添加了手动检查更新和版本说明。点开时会从 NAS 读取 `update.json`，确认下载后校验清单签名、APK 的 SHA-256、包名、版本和证书，最后交给 Android 系统安装。更新查询只请求文件信息，不附带账号或游戏记录。
+- 保留了 1.0.0 的首次安装改进。运行库解包最多并行两项，Java 修补成功后才标为已安装。旧版整合包仍可按原来的方式导入。
 
----
+如果反馈问题，带上手机型号、Android 版本、游戏版本、加载器、渲染器和能复现的步骤。闪退日志也可以附上，发之前记得删掉账号令牌、密钥和私人路径。
 
-## 🎮 使用截图
+## 从源码构建
 
-<div align="center">
-  <img src="/.github/images/ui_main_light.jpg" width="30%" alt="浅色界面">
-  <img src="/.github/images/ui_main_dark.jpg" width="30%" alt="深色界面">
-  <img src="/.github/images/game.jpg" width="30%" alt="游戏画面">
-</div>
+需要 **JDK 17 或 21**、**Android SDK Platform 35**、**Build Tools 35.0.0**、**NDK 27.0.12077973** 和 Android SDK 的 **CMake 3.22.1**。将 `ANDROID_HOME` 指向 SDK，再在仓库根目录运行 Gradle Wrapper。
 
----
+```powershell
+.\gradlew.bat :FCL:assembleRelease -Darch=arm64
+```
 
-## 📜 开源协议
+```bash
+./gradlew :FCL:assembleRelease -Darch=arm64
+```
 
-本项目采用 **[GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html)** 授权
+APK 在 `FCL/build/outputs/apk/release/`。默认使用本机 Android 调试证书，适合自己试装。要覆盖自己的旧构建，需继续使用当时那张证书。发布者可通过 `KCL_SIGNING_FILE` 和 `KCL_SIGNING_PASSWORD` 配置 PKCS#12 文件，签名别名为 `kcl-android`。如已获得对应的 Microsoft 应用授权，可设置 `KCL_MICROSOFT_CLIENT_ID`。使用自己的 CurseForge API Key 时，可设置 `KCL_CURSEFORGE_API_KEY`。签名私钥和口令留在构建机。
 
----
+仓库里的 `scripts/test-kcl-source.py` 检查包名、资源和运行库安装逻辑。构建后，可把 APK 路径传给 `scripts/test-kcl-apk.py`，检查 APK 内容、ARM64 原生库和内置 Java 版本。维护更新源时，`scripts/make-kcl-feed.py` 使用 Python 3.11+ 和 `cryptography` 生成签名清单。先上传并核对 APK，再替换 NAS 上的 `update.json`。
 
-## 🌍 翻译
+## 源码从哪看起
 
-欢迎参与翻译！本项目通过 [Weblate](https://hosted.weblate.org/projects/foldcraftlauncher/) 管理本地化，无需安装任何工具，直接在网页上贡献翻译即可。
+| 位置 | 内容 |
+| --- | --- |
+| [`FCL/`](FCL/) | Android 主模块。界面和实例管理、游戏启动、触控设置、资源和 JNI 都从这里进入。 |
+| [`FCL/…/fcl/kcl/`](FCL/src/main/java/com/tungsten/fcl/kcl/) | KCL 的首页背景、界面动效、手动更新和更新校验。 |
+| [`LWJGL/`](LWJGL/)、[`Terracotta/`](Terracotta/)、[`ZipFileSystem/`](ZipFileSystem/) | Android 上的 LWJGL 适配、联机组网封装和 ZIP 文件系统。 |
+| [`scripts/`](scripts/) | 源码与 APK 检查、更新清单生成等维护工具。 |
 
----
+## 上游与许可
 
-## 🤝 贡献与致谢
-### 贡献者墙
-<a href="https://github.com/FCL-Team/FoldCraftLauncher/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=FCL-Team/FoldCraftLauncher" />
-</a>
-
-### 相关项目
-- [HMCL](https://github.com/HMCL-dev/HMCL)：核心功能来源（fclcore 移植自 `org.jackhuang.hmcl`）
-- [Boat 及其相关项目](https://github.com/AOF-Dev/Boat)
-- [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android)（PojavLauncher Android fork）：JVM 启动与渲染后端
-- [authlib-injector](https://github.com/yushijinhun/authlib-injector)
-- [EasyTier](https://github.com/EasyTier/EasyTier)：局域网联机组网底层
-- [Terracotta](https://github.com/burningtnt/Terracotta)：基于 EasyTier 的联机方案（Terracotta 模块 JNI 封装）
-- [TouchController](https://github.com/TouchController/TouchController)：触摸控制器依赖
-- [NG-GL4ES](https://github.com/ShirosakiMio/NG-GL4ES)：gl4es fork 渲染器
-- [FCLRendererPlugin](https://github.com/ShirosakiMio/FCLRendererPlugin)：渲染器插件扩展
-- [FCLDriverPlugin](https://github.com/FCL-Team/FCLDriverPlugin)：驱动（Turnip 等）插件扩展
-
-### 依赖
-
-本启动器使用了以下开源库：
-
-| 库 | 版权 | 许可证 | 官方链接 |
-|---|---|---|---|
-| Amethyst-Android（PojavLauncher Android fork） | AngelAuraMC | GPL-3.0 | https://github.com/AngelAuraMC/Amethyst-Android |
-| AndroidX（appcompat / constraintlayout / core-ktx / core-splashscreen / datastore / lifecycle / material / palette / recyclerview / viewpager2 / room） | The Android Open Source Project | Apache-2.0 | https://developer.android.com/jetpack |
-| ANGLE | The ANGLE Project Authors | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
-| Apache Commons（IO / Compress） | The Apache Software Foundation | Apache-2.0 | https://commons.apache.org/ |
-| bhook（ByteHook，exit code 捕获） | ByteDance | MIT | https://github.com/bytedance/bhook |
-| Caciocavallo / cacio-tta（AWT 支持） | FCL-Team | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/caciocavallo17 |
-| chardet（编码探测） | Glavo | MPL-1.1 / GPL-3.0 / LGPL-3.0 | https://github.com/Glavo/java-chardet |
-| constant-pool-scanner | Jenkins 社区 | CDDL-1.0 / GPL-2.0 | https://github.com/jenkinsci/constant-pool-scanner |
-| control-converter（FCL↔ZL2 控制布局转换语义基准） | NingZeStudio | MIT | https://github.com/anylyralabs/control-converter |
-| discord-rpc | Discord Inc. | MIT | https://github.com/discord/discord-rpc |
-| EasyTier（Terracotta 内嵌组网底层） | EasyTier Authors | LGPL-3.0 | https://github.com/EasyTier/EasyTier |
-| Gamepad Remapper | Mathias-Boulay | LGPL-3.0 | https://github.com/Mathias-Boulay/android_gamepad_remapper |
-| Glide | Google Inc. | Apache-2.0 | https://github.com/bumptech/glide |
-| Gson | Google Inc. | Apache-2.0 | https://github.com/google/gson |
-| jelf | fornwall | MIT | https://github.com/fornwall/jelf |
-| JNA（Java Native Access） | JNA contributors | Apache-2.0 / LGPL-2.1 | https://github.com/java-native-access/jna |
-| jsoup | Jonathan Hedley | MIT | https://github.com/jhy/jsoup |
-| junrar | junrar contributors | UnRAR freeware license | https://github.com/junrar/junrar |
-| Kotlin（kotlin-stdlib / kotlinx-coroutines / kotlinx-serialization） | JetBrains s.r.o. | Apache-2.0 | https://github.com/JetBrains/kotlin |
-| LWJGL 3（官方 jar + Android 源码补丁） | Lightweight Java Game Library Project | BSD-3-Clause | https://github.com/LWJGL/lwjgl3 |
-| lz4-java | Glavo | Apache-2.0 | https://github.com/Glavo/lz4-java |
-| Mesa 3D（OSMesa / Kopper-Zink） | The Mesa Authors | MIT | https://gitlab.freedesktop.org/mesa/mesa |
-| MobileGlues | MobileGL-Dev | LGPL-2.1 | https://github.com/MobileGL-Dev/MobileGlues |
-| NanoHTTPD | NanoHTTPD contributors | BSD-3-Clause | https://github.com/nanohttpd/nanohttpd |
-| NG-GL4ES（gl4es fork 渲染器） | BZLZHH / ShirosakiMio | MIT | https://github.com/ShirosakiMio/NG-GL4ES |
-| oboe | Google Inc. | Apache-2.0 | https://github.com/google/oboe |
-| OpenAL Soft | Chris Robinson | LGPL-2.1 | https://github.com/kcat/openal-soft |
-| OpenJDK（多架构运行时，FCL-Team 自建发布） | Oracle / OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/FCL-Team/Android-OpenJDK-Build |
-| OpenNBT | Steveice10（GeyserMC） | MIT | https://github.com/GeyserMC/OpenNBT |
-| pffft（OpenAL Soft 内嵌） | Julien Pommier | 保留所有权利（ARR） | https://bitbucket.org/jpommier/pffft/src/master/ |
-| SDL3 / SDL2 | Sam Lantinga | Zlib | https://github.com/libsdl-org/SDL |
-| SimpleFPEWrapper | MobileGL-Dev | LGPL-3.0 | https://github.com/MobileGL-Dev/SimpleFPEWrapper |
-| SPIRV-Cross（SPIR-V 反射/转换，natives aar） | Khronos Group | Apache-2.0 | https://github.com/KhronosGroup/SPIRV-Cross |
-| Terracotta（联机模块 JNI 封装） | burningtnt | AGPL-3.0 | https://github.com/burningtnt/Terracotta |
-| TouchController（触摸控制器 proxy-client-android） | fifthlight | LGPL-3.0 | https://github.com/TouchController/TouchController |
-| tomlj | tomlj contributors | Apache-2.0 | https://github.com/tomlj/tomlj |
-| virglrenderer | The Virgl Project | MIT | https://gitlab.freedesktop.org/virgl/virglrenderer |
-| XZ for Java | Lasse Collin | 0BSD | https://tukaani.org/xz/java.html |
-| ZipFileSystem（OpenJDK zipfs 移植模块） | OpenJDK contributors | GPL-2.0 + Classpath Exception | https://github.com/openjdk/jdk |
+KCL Android 派生自 [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)，沿用其基于 HMCL 的启动核心和 Amethyst-Android 运行后端。感谢上游维护者打下的基础。项目采用 [GPL-3.0](LICENSE)，上游源码版本、依赖来源和各自的许可见 [上游版本记录](docs/upstream-revision.txt)和[上游依赖清单](docs/upstream-README-zh.md)。KCL 由社区维护，与 Mojang、Microsoft 和上游项目独立。

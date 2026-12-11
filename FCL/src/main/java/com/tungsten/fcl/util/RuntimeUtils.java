@@ -19,11 +19,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 public class RuntimeUtils {
+    private static final int COPY_BUFFER_SIZE = 64 * 1024;
 
     /**
      * 安装进度回调，回调运行在后台线程，实现方需自行切换到主线程刷新 UI。
@@ -41,17 +44,15 @@ public class RuntimeUtils {
         void onStage(int resId);
     }
 
-    public static boolean isLatest(String targetDir, String srcDir) throws IOException {
-        try (InputStream stream = RuntimeUtils.class.getResourceAsStream(srcDir + "/version")) {
-            // assets 未声明版本时视为无需安装
-            if (stream == null) {
-                return true;
-            }
-            long version = Long.parseLong(IOUtils.readFullyAsString(stream).trim());
-            File targetFile = new File(targetDir + "/version");
-            if (!targetFile.exists()) return false;
-            String installedVersion = FileUtils.readText(targetFile).trim();
-            return !installedVersion.isEmpty() && Long.parseLong(installedVersion) == version;
+    public static boolean isLatest(Context context, String targetDir, String srcDir) {
+        File targetFile = new File(targetDir, "version");
+        if (!targetFile.isFile()) return false;
+        try (InputStream stream = context.getAssets().open(srcDir + "/version")) {
+            String bundledVersion = IOUtils.readFullyAsString(stream).trim();
+            return !bundledVersion.isEmpty() && bundledVersion.equals(FileUtils.readText(targetFile).trim());
+        } catch (IOException e) {
+            Logging.LOG.log(Level.FINE, "Skipping unreadable runtime marker: " + targetFile, e);
+            return false;
         }
     }
 
@@ -74,7 +75,6 @@ public class RuntimeUtils {
     public static void installJna(Context context, String targetDir, String srcDir, InstallListener listener) throws IOException {
         FileUtils.deleteDirectory(new File(targetDir));
         new File(targetDir).mkdirs();
-        copyAssets(context, srcDir + "/version", targetDir + "/version", listener);
         // assets 按 <版本>/natives/<abi>/libjnidispatch.so 分架构存放，
         // 将当前架构的 so 复制到 <版本>/ 下，得到运行时加载所需的 libjnidispatch.so 结构
         String abi = Architecture.archAsStringAndroid(Architecture.getDeviceArchitecture());
@@ -84,6 +84,7 @@ public class RuntimeUtils {
                 copyAssets(context, nativesDir, targetDir + "/" + version, listener);
             }
         }
+        copyAssets(context, srcDir + "/version", targetDir + "/version", null);
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
@@ -98,7 +99,10 @@ public class RuntimeUtils {
         String universalPath = srcDir + "/universal.tar.xz";
         String archName = "bin-" + Architecture.archAsString(Architecture.getDeviceArchitecture()) + ".tar.xz";
         String archPath = srcDir + "/" + archName;
-        String version = IOUtils.readFullyAsString(RuntimeUtils.class.getResourceAsStream("/assets/" + srcDir + "/version"));
+        String version;
+        try (InputStream stream = context.getAssets().open(srcDir + "/version")) {
+            version = IOUtils.readFullyAsString(stream);
+        }
         if (listener != null) {
             listener.onUpdate("universal.tar.xz");
         }
@@ -107,11 +111,11 @@ public class RuntimeUtils {
             listener.onUpdate(archName);
         }
         uncompressTarXZ(context.getAssets().open(archPath), new File(targetDir), listener);
-        FileUtils.writeText(new File(targetDir + "/version"), version);
         if (listener != null) {
             listener.onStage(R.string.splash_runtime_patching);
         }
         patchJava(context, targetDir);
+        FileUtils.writeText(new File(targetDir, "version"), version);
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
@@ -121,9 +125,9 @@ public class RuntimeUtils {
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public static void copyAssets(Context context, String src, String dest, InstallListener listener) throws IOException {
-        int total = countAssetFiles(context, src);
+        int total = listener == null ? 0 : countAssetFiles(context, src);
         AtomicInteger done = new AtomicInteger();
-        copyAssetsInternal(context, src, dest, src, total, done, listener);
+        copyAssetsInternal(context, src, dest, src, total, done, listener, new byte[COPY_BUFFER_SIZE]);
     }
 
     private static int countAssetFiles(Context context, String path) throws IOException {
@@ -138,16 +142,17 @@ public class RuntimeUtils {
         return count;
     }
 
-    private static void copyAssetsInternal(Context context, String src, String dest, String root, int total, AtomicInteger done, InstallListener listener) throws IOException {
+    private static void copyAssetsInternal(Context context, String src, String dest, String root, int total, AtomicInteger done, InstallListener listener, byte[] buffer) throws IOException {
         String[] fileNames = context.getAssets().list(src);
         if (fileNames != null && fileNames.length > 0) {
             File file = new File(dest);
             if (!file.exists())
                 file.mkdirs();
+            Arrays.sort(fileNames, Comparator.comparing("version"::equals));
             for (String fileName : fileNames) {
                 copyAssetsInternal(context,
                         src.isEmpty() ? fileName : src + "/" + fileName,
-                        dest + File.separator + fileName, root, total, done, listener);
+                        dest + File.separator + fileName, root, total, done, listener, buffer);
             }
         } else {
             if (listener != null) {
@@ -156,16 +161,10 @@ public class RuntimeUtils {
                 listener.onUpdate(relative + " (" + done.incrementAndGet() + "/" + total + ")");
             }
             File outFile = new File(dest);
-            InputStream is = context.getAssets().open(src);
-            FileOutputStream fos = new FileOutputStream(outFile);
-            byte[] buffer = new byte[1024];
-            int byteCount;
-            while ((byteCount = is.read(buffer)) != -1) {
-                fos.write(buffer, 0, byteCount);
+            try (InputStream is = context.getAssets().open(src); FileOutputStream fos = new FileOutputStream(outFile)) {
+                int byteCount;
+                while ((byteCount = is.read(buffer)) != -1) fos.write(buffer, 0, byteCount);
             }
-            fos.flush();
-            is.close();
-            fos.close();
         }
     }
 
@@ -177,9 +176,11 @@ public class RuntimeUtils {
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public static void uncompressTarXZ(final InputStream tarFileInputStream, final File dest, final InstallListener listener) throws IOException {
         dest.mkdirs();
-        TarArchiveInputStream tarIn = new TarArchiveInputStream(new XZCompressorInputStream(tarFileInputStream));
-        TarArchiveEntry tarEntry = tarIn.getNextTarEntry();
-        while (tarEntry != null) {
+        try (InputStream input = tarFileInputStream;
+             TarArchiveInputStream tarIn = new TarArchiveInputStream(new XZCompressorInputStream(input))) {
+        byte[] buffer = new byte[COPY_BUFFER_SIZE];
+        TarArchiveEntry tarEntry;
+        while ((tarEntry = tarIn.getNextTarEntry()) != null) {
             if (listener != null && !tarEntry.isDirectory()) {
                 listener.onUpdate(tarEntry.getName());
             }
@@ -197,17 +198,13 @@ public class RuntimeUtils {
             } else if (!destPath.exists() || destPath.length() != tarEntry.getSize()) {
                 Objects.requireNonNull(destPath.getParentFile()).mkdirs();
                 destPath.createNewFile();
-                FileOutputStream os = new FileOutputStream(destPath);
-                byte[] buffer = new byte[1024];
-                int byteCount;
-                while ((byteCount = tarIn.read(buffer)) != -1) {
-                    os.write(buffer, 0, byteCount);
+                try (FileOutputStream os = new FileOutputStream(destPath)) {
+                    int byteCount;
+                    while ((byteCount = tarIn.read(buffer)) != -1) os.write(buffer, 0, byteCount);
                 }
-                os.close();
             }
-            tarEntry = tarIn.getNextTarEntry();
         }
-        tarIn.close();
+        }
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")

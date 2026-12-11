@@ -62,7 +62,6 @@ enum class LauncherSettingTag {
     // 开关行
     SWITCH_AUTO_EXIT,
     SWITCH_IGNORE_NOTCH,
-    SWITCH_SWAP_MENUS,
     SWITCH_CLOSE_SKIN_MODEL,
     SWITCH_DISABLE_FULLSCREEN_INPUT,
     SWITCH_ALLOW_SCREENSHOTS,
@@ -291,7 +290,7 @@ class LauncherSettingAdapter(
                         ?: ""
                 },
                 { text -> prefs.edit { putString("custom_launcher_name", text) } },
-                $$"Fold Craft Launcher/${launcher_version}",
+                $$"KCL/${launcher_version}",
                 R.string.settings_launcher_custom_launcher_name_desc,
                 group = SettingGroup.InGame
             ),
@@ -300,13 +299,6 @@ class LauncherSettingAdapter(
                 { ThemeEngine.getInstance().getTheme().fullscreen },
                 LauncherSettingTag.SWITCH_IGNORE_NOTCH,
                 R.string.settings_launcher_ignore_notch_desc,
-                group = SettingGroup.Launcher
-            ),
-            Row.SwitchRow(
-                R.string.settings_launcher_swap_menus,
-                { prefs.getBoolean("swapMenus", false) },
-                LauncherSettingTag.SWITCH_SWAP_MENUS,
-                R.string.settings_launcher_swap_menus_desc,
                 group = SettingGroup.Launcher
             ),
             Row.SwitchRow(

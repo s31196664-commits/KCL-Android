@@ -17,13 +17,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.BounceInterpolator
 import android.view.animation.OvershootInterpolator
+import com.tungsten.fcl.kcl.KclMotion
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -41,13 +40,11 @@ import com.mio.device.supportFor
 import com.mio.download.DownloadManager
 import com.mio.manager.RendererManager
 import com.mio.plugin.DriverPlugin
-import com.mio.promo.QuarkPromo
 import com.mio.ui.dialog.RendererSelectDialog
 import com.mio.ui.dialog.VulkanCheckDialog
 import com.mio.ui.popup.VersionSwitchPopup
 import com.mio.util.AnimUtil
 import com.mio.util.AnimUtil.Companion.interpolator
-import com.mio.util.AnimUtil.Companion.startAfter
 import com.mio.util.DisplayUtil
 import com.mio.util.GuideStep
 import com.mio.util.GuideTag
@@ -65,12 +62,10 @@ import com.tungsten.fcl.setting.Controllers
 import com.tungsten.fcl.setting.Profile
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.UIManager
-import com.tungsten.fcl.ui.download.common.DownloadSearchViewModel
 import com.tungsten.fcl.ui.download.modpack.LocalModpackPage
 import com.tungsten.fcl.ui.main.MainUI
 import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
-import com.tungsten.fcl.upgrade.UpdateChecker
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.auth.Account
@@ -97,7 +92,6 @@ import com.tungsten.fcllibrary.component.view.FCLMenuView.OnSelectListener
 import com.tungsten.fcllibrary.util.ConvertUtils
 import com.tungsten.fcllibrary.util.shareLogFile
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -125,18 +119,11 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     private lateinit var currentAccount: ObjectProperty<Account?>
     private lateinit var profile: Profile
     var isVersionLoading = false
-    /** 上次请求的主界面版本加载（profile/version/刷新 tick），同一刷新只解析一次 */
-    private var lastLoadedProfile: Profile? = null
-    private var lastLoadedVersion: String? = null
-    private var lastLoadedTick = -1
     private var modpackHandled = false
     lateinit var permissionResultLauncher: ActivityResultLauncher<String>
     private lateinit var sharedPreferences: SharedPreferences
     private var rightMenuWidth = 0
     private var skinViewerWidth = 0
-
-    /** 左右菜单是否互换位置（竖排菜单靠右、内容面板靠左，避免全屏时左侧菜单被摄像头遮挡） */
-    private var swapMenus = false
 
     /** 右菜单显示/隐藏手势：双指在 right_menu 区域内水平滑动切换（左滑显示、右滑隐藏），不消费事件 */
     private var twoFingerStartX = 0f
@@ -164,8 +151,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         binding = ActivityMainBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
         setContentView(binding.root)
-        swapMenus = sharedPreferences.getBoolean("swapMenus", false)
-        applyMenuPosition()
         // 协议版本更新后，进程被回收再由系统直接恢复主界面时不会经过启动页：回到启动页重新确认
         if (!LegalAgreement.isAccepted(this)) {
             startActivity(Intent(this, SplashActivity::class.java))
@@ -216,9 +201,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
         binding.apply {
             uiLayout.post {
-                ThemeEngine.getInstance().registerEvent(leftMenu) {
-                    updateLeftMenuBackground()
-                }
 
                 account.setOnClickListener(this@MainActivity)
                 versionCard.setOnClickListener(this@MainActivity)
@@ -354,7 +336,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     startActivity(Intent(this@MainActivity, ShellActivity::class.java))
                     true
                 }
-                UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
                 if (!checkNotificationPermission() && getSharedPreferences(
                         "launcher",
                         MODE_PRIVATE
@@ -553,18 +534,15 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     ) {
                         twoFingerTracking = false
                         // 仅当两指起始位置都在 right_menu 区域内才触发
-                        // （菜单隐藏时无布局尺寸，按隐藏前记录的宽度推算菜单侧区域）
+                        // （菜单隐藏时无布局尺寸，按隐藏前记录的宽度推算右侧区域）
                         val menu = binding.rightMenu
                         val menuWidth = if (menu.width > 0) menu.width else rightMenuWidth
                         val screenWidth = binding.root.width
                         val inRightMenu = { x: Float ->
-                            if (swapMenus) x <= menuWidth
-                            else x >= screenWidth - menuWidth && x <= screenWidth
+                            x >= screenWidth - menuWidth && x <= screenWidth
                         }
                         if (inRightMenu(twoFingerStartX) && inRightMenu(secondFingerStartX)) {
-                            // 交换后菜单在左侧，右滑显示、左滑隐藏
-                            val show = if (swapMenus) dx > 0 else dx < 0
-                            if (show) {
+                            if (dx < 0) {
                                 if (binding.rightMenu.visibility != View.VISIBLE) showRightMenu()
                             } else {
                                 if (binding.rightMenu.isVisible) hideRightMenu()
@@ -619,6 +597,13 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             binding.background,
             ThemeEngine.getInstance().getTheme().getBackground(this)
         )
+        updateKclBackdrop()
+    }
+
+    private fun updateKclBackdrop() {
+        val file = if (ThemeEngine.isNightMode(this)) "dk.png" else "lt.png"
+        binding.kclLandscape.visibility = if (shouldPlayVideo() || File(filesDir, "background/$file").isFile)
+            View.GONE else View.VISIBLE
     }
 
     /** 主题刷新时重新加载背景与按钮配色（onDestroy 注销，防止持有已销毁实例） */
@@ -630,10 +615,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onDestroy() {
         super.onDestroy()
         ThemeEngine.getInstance().removeRefreshListener(themeRefreshListener)
-        // 配置变化重建后 ViewModel 保留：下载页缓存在其中的列表 adapter 仍引用本实例及其页面视图，及时释放
-        if (isChangingConfigurations) {
-            ViewModelProvider(this).get(DownloadSearchViewModel::class.java).releaseAdapters()
-        }
         if (shouldPlayVideo()) {
             mediaPlayer = null
             binding.videoView.stopPlayback()
@@ -685,51 +666,69 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         }
     }
 
-    /**
-     * 点击左侧菜单项时播放的选中动画（旋转 + 缩放），重复点击可无限触发
-     */
     private fun playMenuAnim(view: FCLMenuView) {
-        val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-        AnimUtil.playRotation(view, speed * 100L, 0f, 360f)
-            .interpolator(OvershootInterpolator()).start()
-        AnimUtil.playScaleX(view, speed * 100L, 1f, 2f, 1f).start()
-        AnimUtil.playScaleY(view, speed * 100L, 1f, 2f, 1f).start()
+        view.animate().cancel()
+        if (!KclMotion.enabled()) {
+            view.scaleX = 1f
+            view.scaleY = 1f
+            return
+        }
+        view.scaleX = 0.95f
+        view.scaleY = 0.95f
+        view.animate().scaleX(1f).scaleY(1f).setStartDelay(0)
+            .setDuration(KclMotion.duration(175L))
+            .setInterpolator(KclMotion.settle)
+            .start()
     }
 
     private fun showRightMenu() {
         val menu = binding.rightMenu
+        menu.animate().cancel()
+        if (menu.visibility != View.VISIBLE) {
+            menu.translationX = rightMenuWidth.toFloat()
+            menu.alpha = 0.62f
+        }
         menu.visibility = View.VISIBLE
-        menu.translationX = menuHiddenOffset()
-        menu.animate().translationX(0f).setDuration(200).start()
         fixSkinViewerPosition(false)
+        if (!KclMotion.enabled()) {
+            menu.translationX = 0f
+            menu.alpha = 1f
+            return
+        }
+        menu.animate().translationX(0f).alpha(1f).setStartDelay(0)
+            .setInterpolator(KclMotion.settle).setDuration(KclMotion.duration(265L)).start()
     }
 
     private fun hideRightMenu() {
         val menu = binding.rightMenu
+        if (menu.visibility != View.VISIBLE) return
+        menu.animate().cancel()
         rightMenuWidth = menu.width
         // 记录皮肤当前宽度（隐藏后内容区扩展，用于固定皮肤位置）
         val ui = UIManager.instance.currentUI
         if (ui is MainUI) {
             skinViewerWidth = ui.contentView.findViewById<View>(R.id.skin_viewer).width
         }
-        menu.animate().translationX(menuHiddenOffset()).setDuration(200).withEndAction {
+        val finish = Runnable {
             menu.visibility = View.GONE
             menu.translationX = 0f
+            menu.alpha = 1f
             fixSkinViewerPosition(true)
-        }.start()
+        }
+        if (!KclMotion.enabled()) {
+            finish.run()
+            return
+        }
+        menu.animate().translationX(rightMenuWidth.toFloat()).alpha(0.62f).setStartDelay(0)
+            .setInterpolator(KclMotion.exit).setDuration(KclMotion.duration(180L))
+            .withEndAction(finish).start()
     }
-
-    /** 右菜单收起时的平移量：向所在屏幕边缘外侧滑出（交换后菜单在左侧，向左滑出） */
-    private fun menuHiddenOffset(): Float =
-        if (swapMenus) -rightMenuWidth.toFloat() else rightMenuWidth.toFloat()
 
     /**
      * right_menu 隐藏时内容区扩展为全宽，但皮肤预览固定在原位置：
      * 宽度保持原值，end 侧留出菜单宽度。
-     * 交换后右菜单在左侧，隐藏时内容区向左扩展，靠右约束的皮肤预览位置不变，无需修正。
      */
     private fun fixSkinViewerPosition(fix: Boolean) {
-        if (swapMenus) return
         val ui = UIManager.instance.currentUI
         if (ui !is MainUI) return
         val skin = ui.contentView.findViewById<View>(R.id.skin_viewer)
@@ -744,82 +743,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             params.marginEnd = 0
         }
         skin.layoutParams = params
-    }
-
-    /**
-     * 按 [swapMenus] 应用左右菜单位置：竖排菜单与内容面板交换屏幕两侧，
-     * 内容区始终夹在两者之间，菜单项靠向菜单所在的屏幕边缘。
-     */
-    private fun applyMenuPosition() {
-        binding.apply {
-            val set = ConstraintSet()
-            set.clone(root)
-            // 内容面板宽度始终为屏幕宽的 25%，交换后保持
-            set.constrainPercentWidth(rightMenu.id, 0.25f)
-            if (swapMenus) {
-                set.clear(leftMenu.id, ConstraintSet.START)
-                set.connect(leftMenu.id, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                set.clear(rightMenu.id, ConstraintSet.END)
-                set.connect(rightMenu.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                set.clear(uiLayout.id, ConstraintSet.START)
-                set.clear(uiLayout.id, ConstraintSet.END)
-                set.connect(uiLayout.id, ConstraintSet.START, rightMenu.id, ConstraintSet.END)
-                set.connect(uiLayout.id, ConstraintSet.END, leftMenu.id, ConstraintSet.START)
-            } else {
-                set.clear(leftMenu.id, ConstraintSet.END)
-                set.connect(leftMenu.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                set.clear(rightMenu.id, ConstraintSet.START)
-                set.connect(rightMenu.id, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                set.clear(uiLayout.id, ConstraintSet.START)
-                set.clear(uiLayout.id, ConstraintSet.END)
-                set.connect(uiLayout.id, ConstraintSet.START, leftMenu.id, ConstraintSet.END)
-                set.connect(uiLayout.id, ConstraintSet.END, rightMenu.id, ConstraintSet.START)
-            }
-            set.applyTo(root)
-
-            // 竖排菜单项贴向菜单所在的屏幕边缘
-            val itemSet = ConstraintSet()
-            itemSet.clone(leftMenu)
-            for (i in 0 until leftMenu.childCount) {
-                val childId = leftMenu.getChildAt(i).id
-                if (childId == View.NO_ID) continue
-                if (swapMenus) {
-                    itemSet.clear(childId, ConstraintSet.START)
-                    itemSet.connect(childId, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                } else {
-                    itemSet.clear(childId, ConstraintSet.END)
-                    itemSet.connect(childId, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                }
-            }
-            itemSet.applyTo(leftMenu)
-        }
-        updateLeftMenuBackground()
-        binding.rightMenu.setBackgroundResource(
-            if (swapMenus) R.drawable.bg_right_menu_swapped else R.drawable.bg_right_menu
-        )
-    }
-
-    /** 切换左右菜单位置并立即生效（设置页开关调用） */
-    fun setSwapMenus(swap: Boolean) {
-        if (swapMenus == swap) return
-        swapMenus = swap
-        applyMenuPosition()
-        binding.rightMenu.translationX = 0f
-        fixSkinViewerPosition(false)
-    }
-
-    /** 竖排菜单背景：贴屏幕边缘的一侧为直角，另一侧为圆角，交换后方向镜像 */
-    private fun updateLeftMenuBackground() {
-        val radius = ConvertUtils.dip2px(this, 8f).toFloat()
-        binding.leftMenu.background = GradientDrawable().apply {
-            setColor(ThemeEngine.getInstance().getTheme().getColor())
-            shape = GradientDrawable.RECTANGLE
-            cornerRadii = if (swapMenus) {
-                floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
-            } else {
-                floatArrayOf(0f, 0f, radius, radius, radius, radius, 0f, 0f)
-            }
-        }
     }
 
     /** 展开下载面板：常规内容向下滑出、面板自上方滑入；右菜单隐藏或尚未布局时静态切换 */
@@ -944,19 +867,14 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
      * 控制器未初始化时提示并晃动启动按钮
      */
     private fun launchVersion(versionId: String?) {
-        val selectedProfile = Profiles.getSelectedProfile()
-        // 版本仓库仍在后台加载：此时无法校验版本，提示后中止
-        if (!selectedProfile.repository.isLoaded) {
-            binding.title.setTextWithAnim(getString(R.string.version_loading))
-            return
-        }
         if (!Controllers.isInitialized()) {
             binding.title.setTextWithAnim(getString(R.string.message_loading_controllers))
             AnimUtil.playTranslationX(binding.start, 700, 0f, 50f, -50f, 50f, -50f, 0f)
                 .interpolator(OvershootInterpolator()).start()
             return
         }
-        QuarkPromo.interceptLaunch(this) {
+        run {
+            val selectedProfile = Profiles.getSelectedProfile()
             DriverPlugin.selected = runCatching {
                 DriverPlugin.driverList.find {
                     it.driver == selectedProfile.getVersionSetting(versionId).driver
@@ -1151,17 +1069,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         }
     }
 
-    private fun loadVersion(version: String?, tick: Int) {
-        profile = Profiles.getSelectedProfile()
-        // 版本刷新完成时 selectedVersion 与 versionsRefreshed 会先后变化，同一刷新只解析一次
-        if (profile === lastLoadedProfile && version == lastLoadedVersion && tick == lastLoadedTick) return
-        lastLoadedProfile = profile
-        lastLoadedVersion = version
-        lastLoadedTick = tick
+    private fun loadVersion(version: String?) {
         isVersionLoading = true
         binding.versionProgress.visibility = View.VISIBLE
-        // 版本仓库尚未加载完成（启动后后台加载中）：保持进度态，加载完成由 versionsRefreshed 重入
-        if (!profile.repository.isLoaded) return
+        profile = Profiles.getSelectedProfile()
         if (version != null && profile.repository.hasVersion(version)) {
             lifecycleScope.launch(Dispatchers.IO) {
                 var game: String? = null
@@ -1214,21 +1125,17 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             isVersionLoading = false
             binding.versionProgress.visibility = View.GONE
             binding.versionName.text = getString(R.string.version_no_version)
-            // 版本列表刷新失败时给出提示，其余无版本场景隐藏说明文字
-            binding.versionHint.apply {
-                if (profile.repository.isRefreshFailed) setText(R.string.version_load_failed)
-                isVisible = profile.repository.isRefreshFailed
-            }
+            binding.versionHint.isVisible = false
             binding.icon.setImageDrawable(pixelAwareIcon(this, R.drawable.img_grass))
         }
     }
 
     private fun setupVersionDisplay() {
-        // 选中版本变化或版本仓库刷新完成时刷新主界面版本显示（Repository 单例 StateFlow，随 Activity 生命周期取消）：
-        // 启动阶段版本在后台加载，加载完成前保持进度态，完成后由 versionsRefreshed tick 重载
+        // 选中版本变化时刷新主界面版本显示（Repository 单例 StateFlow，随 Activity 生命周期取消）
         lifecycleScope.launch {
-            combine(Profiles.selectedVersion, Profiles.versionsRefreshed) { version, tick -> version to tick }
-                .collect { (version, tick) -> loadVersion(version, tick) }
+            Profiles.selectedVersion.collect { s ->
+                loadVersion(s)
+            }
         }
         // 预创建版本列表 VM（selectedProfile/tick 驱动，自动加载并随版本刷新重算），
         // 主界面快速切换弹窗与版本列表页共享同一份状态
@@ -1256,63 +1163,29 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     private fun createBackground(): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xE4E6FFF7.toInt(), 0xB989DCCB.toInt())
+        ).apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 8f).toFloat()
-            setStroke(
-                ConvertUtils.dip2px(this@MainActivity, 1f),
-                ThemeEngine.getInstance().getTheme().getColor2()
-            )
+            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 15f).toFloat()
+            setStroke(ConvertUtils.dip2px(this@MainActivity, 1f), 0x99F1FFF9.toInt())
         }
     }
 
     private fun playAnim() {
-        binding.apply {
-            val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-            // 入场方向随菜单位置镜像：菜单从所在屏幕边缘滑入
-            val menuOffset = if (swapMenus) 100f else -100f
-            AnimUtil.playTranslationX(
-                listOf(leftMenu),
-                speed * 100L,
-                menuOffset,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
+        if (!KclMotion.enabled()) return
+        val speedMillis = KclMotion.duration(275L)
+        val ease = KclMotion.settle
+        val distance = ConvertUtils.dip2px(this, 12f).toFloat()
+        listOf(binding.leftMenu to -distance, binding.uiLayout to 0f, binding.rightMenu to distance)
+            .forEachIndexed { index, (panel, from) ->
+                panel.animate().cancel()
+                panel.translationX = from
+                panel.alpha = 0.70f
+                panel.animate().translationX(0f).alpha(1f).setInterpolator(ease)
+                    .setDuration(speedMillis).setStartDelay(index * 24L).start()
             }
-            AnimUtil.playTranslationX(
-                listOf(rightMenu),
-                speed * 100L,
-                -menuOffset,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
-            }
-            AnimUtil.playTranslationY(
-                listOf(start, versionCard),
-                speed * 100L,
-                -200f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationY(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                -300f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationX(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                menuOffset,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-        }
     }
 
     fun checkNotificationPermission(): Boolean {
@@ -1354,6 +1227,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     fun setupLiveBackground() {
+        updateKclBackdrop()
         if (shouldPlayVideo()) {
             binding.videoView.visibility = View.VISIBLE
             binding.videoView.setVideoPath(FCLPath.LIVE_BACKGROUND_PATH)

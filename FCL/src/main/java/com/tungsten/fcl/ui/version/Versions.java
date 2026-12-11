@@ -51,8 +51,6 @@ public class Versions {
         if (profile.getRepository().isLoaded()) {
             ModpackSelectionPage page = new ModpackSelectionPage(context, FCLPage.PAGE_ID_TEMP, profile, null);
             UIManager.getInstance().getDownloadUI().showTempPage(page);
-        } else {
-            Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -254,11 +252,7 @@ public class Versions {
     }
 
     private static boolean checkVersionForLaunching(Context context, Profile profile, String id) {
-        if (!profile.getRepository().isLoaded()) {
-            Toast.makeText(context, R.string.version_loading, Toast.LENGTH_SHORT).show();
-            return false;
-        }
-        if (id == null || !profile.getRepository().hasVersion(id)) {
+        if (id == null || !profile.getRepository().isLoaded() || !profile.getRepository().hasVersion(id)) {
             FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(context);
             builder.setCancelable(false);
             builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);

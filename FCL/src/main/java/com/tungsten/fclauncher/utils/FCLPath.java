@@ -38,7 +38,7 @@ public class FCLPath {
     public static String SHARE_DIR;
 
     public static String PRIVATE_COMMON_DIR;
-    public static String SHARED_COMMON_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/FCL/.minecraft";
+    public static String SHARED_COMMON_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/KCL/.minecraft";
 
     public static String AUTHLIB_INJECTOR_PATH;
     public static String LIB_PATCHER_PATH;
@@ -50,8 +50,8 @@ public class FCLPath {
     public static void loadPaths(Context context) {
         NATIVE_LIB_DIR = context.getApplicationInfo().nativeLibraryDir;
 
-        LOG_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/FCL/log";
-        CACHE_DIR = context.getCacheDir() + "/fclauncher";
+        LOG_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/KCL/log";
+        CACHE_DIR = context.getCacheDir() + "/kcl-launcher";
 
         RUNTIME_DIR = context.getDir("runtime", 0).getAbsolutePath();
         JAVA_PATH = RUNTIME_DIR + "/java";
@@ -71,8 +71,8 @@ public class FCLPath {
         FFMPEG_BIN_DIR = FILES_DIR + "/ffmpeg_bin";
         BACKGROUND_DIR = FILES_DIR + "/background";
         SKIN_DIR = FILES_DIR + "/skin";
-        CONTROLLER_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/FCL/control";
-        SHARE_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/FCL/share";
+        CONTROLLER_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/KCL/control";
+        SHARE_DIR = Environment.getExternalStorageDirectory().getAbsolutePath() + "/KCL/share";
         File externalFilesDir = context.getExternalFilesDir(null);
         if (externalFilesDir == null) {
             externalFilesDir = new File(Environment.getExternalStorageDirectory(), "Android/data/" + context.getPackageName() + "/files");

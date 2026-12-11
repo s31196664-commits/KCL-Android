@@ -87,13 +87,6 @@ internal class EditDirectionDetails(
             dialog.show()
         }
 
-        eventBinding.sprintKeycode.setOnClickListener {
-            val list = FXCollections.observableArrayList(data.event.sprintKeycode)
-            val dialog = SelectKeycodeDialog(context, list, true, false)
-            data.event.sprintKeycodeProperty().bind(dialog.selectionProperty())
-            dialog.show()
-        }
-
         eventBinding.sneak.isChecked = data.event.isSneak
         FXUtils.bindBoolean(eventBinding.sneak, data.event.sneakProperty())
 
@@ -104,11 +97,6 @@ internal class EditDirectionDetails(
 
         eventBinding.canLock.isChecked = data.event.isCanLock
         FXUtils.bindBoolean(eventBinding.canLock, data.event.canLockProperty())
-
-        bindNumberSeekBar(eventBinding.sprintThreshold, data.event.sprintThresholdProperty())
-
-        eventBinding.swipeSprint.isChecked = data.event.isSwipeSprint
-        FXUtils.bindBoolean(eventBinding.swipeSprint, data.event.swipeSprintProperty())
     }
 
     /** 跟随模式行：固定 / 中心跟随 / 总是跟随 */

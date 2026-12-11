@@ -1,9 +1,7 @@
 package com.tungsten.fcl.ui.setting
 
 import android.content.Context
-import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,7 +15,6 @@ import com.tungsten.fcl.databinding.ItemAboutDescBinding
 import com.tungsten.fcl.databinding.PageSettingListBinding
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fclcore.task.Schedulers
-import com.tungsten.fclcore.task.Task
 import com.tungsten.fclcore.util.Logging
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
@@ -67,7 +64,12 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
         val item = LINKS[linkIndex]
         when {
             item.document != null -> showLegalDocument(item.document)
-            item.link == null -> joinQQGroup(QQ_GROUP_KEY)
+            item.link == null -> FCLAlertDialog.Builder(context).apply {
+                setTitle(context.getString(R.string.kcl_open_source))
+                setMessage(context.getString(R.string.kcl_open_source_text))
+                setPositiveButton(null)
+                create().show()
+            }
             else -> openLink(context, item.link)
         }
     }
@@ -114,19 +116,6 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
         }
     }
 
-    private fun joinQQGroup(key: String) {
-        val intent = Intent().apply {
-            data = Uri.parse(
-                "mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26jump_from%3Dwebapi%26k%3D" + key
-            )
-        }
-        try {
-            context.startActivity(intent)
-        } catch (ignored: Exception) {
-        }
-    }
-
-    /** 链接行：标题资源与跳转链接（null 表示跳转 QQ 群），document 非空时改为查看协议文档；条目顺序即显示顺序 */
     private data class LinkItem(val titleRes: Int, val link: String?, val document: LegalAgreement.Document? = null)
 
     private class AboutAdapter(
@@ -168,7 +157,8 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
                 ItemAboutDescBinding.bind(holder.itemView).title.setText(R.string.about_desc)
             } else {
                 holder.itemView.setOnClickListener {
-                    onLinkClick(holder.bindingAdapterPosition - 1)
+                    val index = holder.bindingAdapterPosition
+                    if (index != RecyclerView.NO_POSITION) onLinkClick(index - 1)
                 }
                 ItemAboutBinding.bind(holder.itemView).title.setText(LINKS[position - 1].titleRes)
             }
@@ -184,15 +174,10 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
     companion object {
         private const val TYPE_DESC = 0
         private const val TYPE_LINK = 1
-        private const val QQ_GROUP_KEY = "9_Mnxe5x1l6L7giLuRYQyBh0iWBgCUbw"
 
         private val LINKS = listOf(
-            LinkItem(R.string.about_launcher, "https://fcl-team.github.io/"),
-            LinkItem(R.string.about_developer, "https://github.com/FCL-Team"),
-            LinkItem(R.string.community_discord, "https://discord.gg/ffhvuXTwyV"),
-            LinkItem(R.string.community_qq, null),
-            LinkItem(R.string.about_sponsor, "https://afdian.com/@tungs"),
-            LinkItem(R.string.about_source, "https://github.com/FCL-Team/FoldCraftLauncher"),
+            LinkItem(R.string.about_source, "http://8.137.216.136:10004/%E6%9D%82%E9%A1%B9/kcl%E6%89%8B%E6%9C%BA%E5%90%AF%E5%8A%A8%E5%99%A8"),
+            LinkItem(R.string.kcl_open_source, null),
             LinkItem(R.string.legal_eula, null, LegalAgreement.Document.EULA),
             LinkItem(R.string.legal_privacy, null, LegalAgreement.Document.PRIVACY_POLICY)
         )

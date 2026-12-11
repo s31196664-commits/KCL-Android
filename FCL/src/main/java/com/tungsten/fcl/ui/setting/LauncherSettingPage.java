@@ -28,9 +28,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
 import com.tungsten.fcl.activity.MainActivity;
+import com.tungsten.fcl.kcl.KclUpdates;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
-import com.tungsten.fcl.upgrade.UpdateChecker;
 import com.tungsten.fclcore.mod.RemoteModCache;
 import com.tungsten.fclauncher.utils.FCLPath;
 import com.tungsten.fclcore.task.FetchTask;
@@ -98,30 +98,10 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
     public void onButtonClick(LauncherSettingTag tag) {
         switch (tag) {
             case CHECK_UPDATE:
-                if (!UpdateChecker.getInstance().isChecking()) {
-                    UpdateChecker.getInstance().checkManually(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {
-                        if (e != null) {
-                            FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                            builder.setCancelable(false);
-                            builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                            builder.setMessage(getContext().getString(R.string.update_check_failed) + "\n" + e);
-                            builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
-                            builder.create().show();
-                        }
-                    }).start();
-                }
+                KclUpdates.check(getActivity(), false);
                 break;
             case SHOW_CHANGELOG:
-                UpdateChecker.getInstance().showCurrentChangelog(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {
-                    if (e != null) {
-                        FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                        builder.setCancelable(false);
-                        builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                        builder.setMessage(getContext().getString(R.string.update_check_failed) + "\n" + e);
-                        builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
-                        builder.create().show();
-                    }
-                }).start();
+                KclUpdates.check(getActivity(), true);
                 break;
             case EXPORT_LOG:
                 exportLog();
@@ -420,10 +400,6 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
             case SWITCH_IGNORE_NOTCH:
                 ThemeEngine.getInstance().applyAndSave(getContext(), getActivity().getWindow(), checked);
                 getActivity().getWindow().setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
-                break;
-            case SWITCH_SWAP_MENUS:
-                sharedPreferences.edit().putBoolean("swapMenus", checked).apply();
-                MainActivity.getInstance().setSwapMenus(checked);
                 break;
             case SWITCH_CLOSE_SKIN_MODEL:
                 ThemeEngine.getInstance().setCloseSkinModel(checked);
