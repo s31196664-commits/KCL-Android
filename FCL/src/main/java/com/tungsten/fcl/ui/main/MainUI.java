@@ -31,18 +31,7 @@ import com.tungsten.fcllibrary.util.LocaleUtils;
 
 import java.util.logging.Level;
 
-public class MainUI extends FCLCommonUI implements View.OnClickListener {
-
-    public static final String ANNOUNCEMENT_URL = "https://raw.githubusercontent.com/FCL-Team/FCL-Repo/refs/heads/main/res/announcement_v2.txt";
-    public static final String ANNOUNCEMENT_URL_CN = "https://gitee.com/fcl-team/FCL-Repo/raw/main/res/announcement_v2.txt";
-
-    private LinearLayoutCompat announcementContainer;
-    private LinearLayoutCompat announcementLayout;
-    private FCLTextView title;
-    private FCLTextView announcementView;
-    private FCLTextView date;
-    private FCLButton hide;
-    private Announcement announcement = null;
+public class MainUI extends FCLCommonUI {
 
     /** 皮肤模型预览视图（public 供引导遮罩以它为高亮目标） */
     public SkinViewer skinViewer;
@@ -60,15 +49,6 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        announcementContainer = findViewById(R.id.announcement_container);
-        announcementLayout = findViewById(R.id.announcement_layout);
-        title = findViewById(R.id.title);
-        announcementView = findViewById(R.id.announcement);
-        date = findViewById(R.id.date);
-        hide = findViewById(R.id.hide);
-        ThemeEngine.getInstance().registerEvent(announcementLayout, () -> announcementLayout.getBackground().setTint(ThemeEngine.getInstance().getTheme().getColor()));
-        hide.setOnClickListener(this);
-
         skinViewer = findViewById(R.id.skin_viewer);
         renderer = new SkinRenderer(getContext());
         skinViewer.setRenderer(renderer, 5f);
@@ -145,31 +125,6 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
     }
 
 
-    private void checkAnnouncement() {
-        try {
-            String url = LocaleUtils.isChinese(getContext()) ? ANNOUNCEMENT_URL_CN : ANNOUNCEMENT_URL;
-            Task.supplyAsync(() -> HttpRequest.HttpGetRequest.GET(url).getJson(Announcement.class))
-                    .thenAcceptAsync(Schedulers.androidUIThread(), announcement -> {
-                        this.announcement = announcement;
-                        if (!announcement.shouldDisplay(getContext()))
-                            return;
-                        announcementContainer.setVisibility(View.VISIBLE);
-                        title.setText(getContext().getString(R.string.announcement, announcement.getDisplayTitle(getContext())));
-                        announcementView.setText(announcement.getDisplayContent(getContext()));
-                        date.setText(getContext().getString(R.string.update_date, announcement.getDate()));
-                    }).start();
-        } catch (Exception e) {
-            Logging.LOG.log(Level.WARNING, "Failed to get announcement!", e);
-        }
-    }
-
-    private void hideAnnouncement() {
-        announcementContainer.setVisibility(View.GONE);
-        if (announcement != null) {
-            announcement.hide(getContext());
-        }
-    }
-
     public void refreshSkin(Account account) {
         Schedulers.androidUIThread().execute(() -> {
             if (skinLoader != null) {
@@ -178,20 +133,4 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         });
     }
 
-    @Override
-    public void onClick(View view) {
-        if (view == hide) {
-            if (announcement != null && announcement.isSignificant()) {
-                FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                builder.setCancelable(false);
-                builder.setMessage(getContext().getString(R.string.announcement_significant));
-                builder.setPositiveButton(this::hideAnnouncement);
-                builder.setNegativeButton(null);
-                builder.create().show();
-            } else {
-                hideAnnouncement();
-            }
-        }
-    }
 }

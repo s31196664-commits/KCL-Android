@@ -105,24 +105,6 @@ public class MultiplayerUI extends FCLCommonUI implements View.OnClickListener, 
             hostLayout.setVisibility(View.GONE);
             guestLayout.setVisibility(View.VISIBLE);
         }
-        if (v == btnFeedback) {
-            // Todo: feedback link not available now, rewrite this shit later
-            PackageManager pm = getContext().getPackageManager();
-            String versionName;
-            try {
-                PackageInfo packageInfo = pm.getPackageInfo(getContext().getPackageName(), 0);
-                versionName = packageInfo.versionName;
-            } catch (PackageManager.NameNotFoundException e) {
-                versionName = "Unknown";
-            }
-            if (versionName == null)
-                versionName = "Unknown";
-            String link = NetworkUtils.withQuery("https://docs.hmcl.net/multiplayer/feedback.html", Map.of(
-                    "v", "v1",
-                    "launcher_version", versionName
-            ));
-            AndroidUtilKt.openLink(getContext(), link);
-        }
         if (v == btnEasytier) {
             AndroidUtilKt.openLink(getContext(), "https://easytier.cn/");
         }

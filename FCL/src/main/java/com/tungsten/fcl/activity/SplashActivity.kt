@@ -32,7 +32,6 @@ import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fcl.util.RuntimeUtils
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.util.Logging
-import com.tungsten.fclcore.util.io.FileUtils
 import com.tungsten.fcllibrary.component.FCLActivity
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
@@ -41,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.IOException
 import java.nio.file.Paths
@@ -148,25 +148,17 @@ class SplashActivity : FCLActivity() {
 
     fun enterLauncher() {
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
+            val mainIntent = withContext(Dispatchers.IO) {
                 RendererManager.init(this@SplashActivity)
                 JavaManager.init()
                 Controllers.init()
                 runCatching { ConfigHolder.init() }.exceptionOrNull()?.let {
                     Logging.LOG.log(Level.WARNING, it.message)
                 }
-                if (System.currentTimeMillis() - sharedPreferences.getLong(
-                        "clear_cache", 0L
-                    ) >= 3 * 1000 * 60 * 60 * 24
-                ) {
-                    FileUtils.cleanDirectoryQuietly(File(FCLPath.CACHE_DIR).getParentFile())
-                    sharedPreferences.edit {
-                        putLong("clear_cache", System.currentTimeMillis())
-                    }
-                }
+                handleModpack(Intent(this@SplashActivity, MainActivity::class.java))
             }
             startActivity(
-                handleModpack(Intent(this@SplashActivity, MainActivity::class.java)),
+                mainIntent,
                 ActivityOptionsCompat.makeCustomAnimation(this@SplashActivity, 0, 0).toBundle()
             )
             finish()
@@ -177,18 +169,26 @@ class SplashActivity : FCLActivity() {
         val intent = intent
         val action = intent.action
         val data = intent.data
-
         if (Intent.ACTION_VIEW == action && data != null) {
+            var cacheFile: File? = null
             try {
-                val fileName = getFileName(this, data)
-                val cacheFile = File(cacheDir, fileName)
-                contentResolver.openInputStream(data)?.use { input ->
-                    cacheFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
+                val fileName = getFileName(this, data).substringAfterLast('/').substringAfterLast('\\')
+                    .filterNot { it.isISOControl() }.takeLast(120)
+                    .takeUnless { it.isBlank() || it == "." || it == ".." } ?: "modpack.zip"
+                val importDir = File(cacheDir, "kcl-imports").apply { mkdirs() }
+                // Only remove stale imports owned by this feature, not the entire app cache.
+                val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+                importDir.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }?.forEach { it.delete() }
+                val result = File.createTempFile("kcl-", "-$fileName", importDir)
+                cacheFile = result
+                val input = contentResolver.openInputStream(data) ?: throw IOException("Unable to open modpack")
+                input.use {
+                    result.outputStream().use { output -> it.copyTo(output, 64 * 1024) }
                 }
-                newIntent.putExtra("modpack_cache_path", cacheFile.absolutePath)
+                newIntent.putExtra("modpack_cache_path", result.absolutePath)
             } catch (e: Exception) {
+                cacheFile?.delete()
+                if (e is CancellationException) throw e
                 Logging.LOG.log(
                     Level.WARNING, "Failed to handle modpack intent: ${e.message}"
                 )
@@ -252,23 +252,25 @@ class SplashActivity : FCLActivity() {
     private fun initState() {
         try {
             lwjgl = RuntimeUtils.isLatest(
+                this,
                 FCLPath.LWJGL_DIR + "/3.3.3",
-                "/assets/app_runtime/lwjgl/3.3.3"
+                "app_runtime/lwjgl/3.3.3"
             ) && RuntimeUtils.isLatest(
+                this,
                 FCLPath.LWJGL_DIR + "/3.4.1",
-                "/assets/app_runtime/lwjgl/3.4.1"
+                "app_runtime/lwjgl/3.4.1"
             )
             cacio = RuntimeUtils.isLatest(
-                FCLPath.CACIOCAVALLO_8_DIR, "/assets/app_runtime/caciocavallo"
+                this, FCLPath.CACIOCAVALLO_8_DIR, "app_runtime/caciocavallo"
             )
             cacio17 = RuntimeUtils.isLatest(
-                FCLPath.CACIOCAVALLO_17_DIR, "/assets/app_runtime/caciocavallo17"
+                this, FCLPath.CACIOCAVALLO_17_DIR, "app_runtime/caciocavallo17"
             )
-            java8 = RuntimeUtils.isLatest(FCLPath.JAVA_8_PATH, "/assets/app_runtime/java/jre8")
-            java17 = RuntimeUtils.isLatest(FCLPath.JAVA_17_PATH, "/assets/app_runtime/java/jre17")
-            java21 = RuntimeUtils.isLatest(FCLPath.JAVA_21_PATH, "/assets/app_runtime/java/jre21")
-            java25 = RuntimeUtils.isLatest(FCLPath.JAVA_25_PATH, "/assets/app_runtime/java/jre25")
-            jna = RuntimeUtils.isLatest(FCLPath.JNA_PATH, "/assets/app_runtime/jna")
+            java8 = RuntimeUtils.isLatest(this, FCLPath.JAVA_8_PATH, "app_runtime/java/jre8")
+            java17 = RuntimeUtils.isLatest(this, FCLPath.JAVA_17_PATH, "app_runtime/java/jre17")
+            java21 = RuntimeUtils.isLatest(this, FCLPath.JAVA_21_PATH, "app_runtime/java/jre21")
+            java25 = RuntimeUtils.isLatest(this, FCLPath.JAVA_25_PATH, "app_runtime/java/jre25")
+            jna = RuntimeUtils.isLatest(this, FCLPath.JNA_PATH, "app_runtime/jna")
             val resolvFile = File(FCLPath.JAVA_PATH, "resolv.conf")
             val servers = buildSet {
                 getSystemDnsServerAddresses()

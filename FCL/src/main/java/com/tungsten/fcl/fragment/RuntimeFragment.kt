@@ -24,10 +24,12 @@ import com.tungsten.fcllibrary.component.view.FCLImageView
 import com.tungsten.fcllibrary.component.view.FCLProgressBar
 import com.tungsten.fcllibrary.component.view.FCLTextView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.logging.Level
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RuntimeFragment : FCLFragment(), View.OnClickListener {
     private lateinit var bind: FragmentRuntimeBinding
     var lwjgl = false
@@ -47,12 +49,15 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
         val view = inflater.inflate(R.layout.fragment_runtime, container, false)
         bind = FragmentRuntimeBinding.bind(view)
         bind.install.setOnClickListener(this)
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) { initState() }
-            refreshDrawables()
-            check()
-        }
         return view
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        installing = false
+        initState()
+        refreshDrawables()
+        check()
     }
 
     private fun initState() {
@@ -100,11 +105,21 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
     }
 
     private var installing = false
+    private var pending = 0
+    private val errors = mutableListOf<String>()
 
     private fun install() {
         if (installing) return
 
         installing = true
+        pending = listOf(lwjgl, cacio, cacio17, java8, java17, java21, java25, jna).count { !it }
+        errors.clear()
+        bind.install.isEnabled = false
+        if (pending == 0) {
+            finishInstallBatch()
+            return
+        }
+        val context = requireContext().applicationContext
         bind.apply {
             if (!lwjgl) {
                 launchInstall("lwjgl", lwjglState, lwjglProgress, lwjglDetail, { lwjgl = true }) {
@@ -182,12 +197,20 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
         markDone: () -> Unit,
         block: (RuntimeUtils.InstallListener) -> Unit
     ) {
-        val listener = createListener(detail)
+        val listener = createListener(detail, progress)
         state.visibility = View.GONE
         progress.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            val error = withContext(Dispatchers.IO) {
-                runCatching { block(listener) }.exceptionOrNull()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val error = withContext(installDispatcher) {
+                try {
+                    block(listener)
+                    null
+                } catch (e: java.io.IOException) {
+                    e
+                } catch (e: RuntimeException) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    e
+                }
             }
             state.visibility = View.VISIBLE
             progress.visibility = View.GONE
@@ -195,17 +218,24 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
             if (error != null) {
                 // 异常 message 可能为空（如 ROM 层 IO 错误），仅 toString 无法定位，须落日志并展示完整栈
                 Logging.LOG.log(Level.SEVERE, "Failed to install runtime component: $component", error)
-                showErrorDialog(Log.getStackTraceString(error))
+                errors.add("$component: ${error.localizedMessage ?: error.javaClass.simpleName}")
             } else {
                 markDone()
             }
             refreshDrawables()
-            check()
+            if (--pending == 0) finishInstallBatch()
         }
     }
 
-    private fun createListener(detail: FCLTextView): RuntimeUtils.InstallListener {
+    private fun finishInstallBatch() {
+        installing = false
+        bind.install.isEnabled = true
+        if (errors.isEmpty()) check() else showErrorDialog(errors.joinToString("\n"))
+    }
+
+    private fun createListener(detail: FCLTextView, progress: FCLProgressBar): RuntimeUtils.InstallListener {
         val mainHandler = Handler(Looper.getMainLooper())
+        val resources = resources
         var lastUpdateTime = 0L
         fun post(text: String, force: Boolean = false) {
             val now = SystemClock.elapsedRealtime()
@@ -213,7 +243,7 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
             if (!force && now - lastUpdateTime < DETAIL_UPDATE_INTERVAL_MS) return
             lastUpdateTime = now
             mainHandler.post {
-                if (isAdded) {
+                if (view != null && detail.isAttachedToWindow && progress.visibility == View.VISIBLE) {
                     detail.text = text
                     detail.visibility = View.VISIBLE
                 }
@@ -225,7 +255,7 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
             }
 
             override fun onStage(resId: Int) {
-                post(getString(resId), force = true)
+                post(resources.getString(resId), force = true)
             }
         }
     }
@@ -237,9 +267,7 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
                 showErrorDialog(
                     getString(
                         R.string.missing_runtime_arch_files,
-                        deviceArch,
-                        "FCL-release-x.x.x.x-$deviceArch.apk",
-                        "FCL-release-x.x.x.x-all.apk"
+                        deviceArch
                     )
                 )
                 return
@@ -263,7 +291,7 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
                     }
                 }
             }
-            return supportedCount > 0
+            return supportedCount == javaDirs.size
         } catch (e: Exception) {
             Logging.LOG.log(Level.SEVERE, "Failed to check runtime arch support", e)
             showErrorDialog(Log.getStackTraceString(e))
@@ -284,6 +312,7 @@ class RuntimeFragment : FCLFragment(), View.OnClickListener {
     }
 
     companion object {
+        private val installDispatcher = Dispatchers.IO.limitedParallelism(2)
         private const val DETAIL_UPDATE_INTERVAL_MS = 50L
     }
 }

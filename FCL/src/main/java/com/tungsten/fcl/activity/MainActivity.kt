@@ -658,15 +658,20 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         }
     }
 
-    /**
-     * 点击左侧菜单项时播放的选中动画（旋转 + 缩放），重复点击可无限触发
-     */
     private fun playMenuAnim(view: FCLMenuView) {
         val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-        AnimUtil.playRotation(view, speed * 100L, 0f, 360f)
-            .interpolator(OvershootInterpolator()).start()
-        AnimUtil.playScaleX(view, speed * 100L, 1f, 2f, 1f).start()
-        AnimUtil.playScaleY(view, speed * 100L, 1f, 2f, 1f).start()
+        view.animate().cancel()
+        if (speed <= 0 || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            view.scaleX = 1f
+            view.scaleY = 1f
+            return
+        }
+        view.scaleX = 0.94f
+        view.scaleY = 0.94f
+        view.animate().scaleX(1f).scaleY(1f).setStartDelay(0)
+            .setDuration((speed * 45L + 90L).coerceIn(120L, 235L))
+            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+            .start()
     }
 
     private fun showRightMenu() {
