@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.mio.util.disableMouseWheelScroll
 import com.tungsten.fcl.R
+import com.tungsten.fcl.kcl.KclMotion
 import com.tungsten.fcl.ui.account.AccountUI
 import com.tungsten.fcl.ui.controller.ControllerUI
 import com.tungsten.fcl.ui.download.DownloadUI
@@ -63,12 +64,9 @@ class UIManager(val context: Context, val pager: ViewPager2) {
             // 不会出现先显示后消失的闪烁。
             // 仅在页面位置真正变化时播放：ViewPager2 在布局变化（如软键盘弹出、页面
             // 内容刷新）后会重新 dispatch 当前页，此时不播放动画避免页面闪烁
-            if (position != lastSelectedPosition) {
-                currentUI?.contentView?.apply {
-                    animate().cancel()
-                    alpha = 0f
-                    translationY = resources.displayMetrics.density * 30f
-                    animate().alpha(1f).translationY(0f).setDuration(250).start()
+            if (lastSelectedPosition >= 0 && position != lastSelectedPosition) {
+                currentUI?.contentView?.let {
+                    KclMotion.revealPage(it, if (position > lastSelectedPosition) 1 else -1)
                 }
             }
             lastSelectedPosition = position

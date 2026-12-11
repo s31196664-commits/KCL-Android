@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.OvershootInterpolator
+import com.tungsten.fcl.kcl.KclMotion
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -596,6 +597,13 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             binding.background,
             ThemeEngine.getInstance().getTheme().getBackground(this)
         )
+        updateKclBackdrop()
+    }
+
+    private fun updateKclBackdrop() {
+        val file = if (ThemeEngine.isNightMode(this)) "dk.png" else "lt.png"
+        binding.kclLandscape.visibility = if (shouldPlayVideo() || File(filesDir, "background/$file").isFile)
+            View.GONE else View.VISIBLE
     }
 
     /** 主题刷新时重新加载背景与按钮配色（onDestroy 注销，防止持有已销毁实例） */
@@ -659,42 +667,61 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     private fun playMenuAnim(view: FCLMenuView) {
-        val speed = ThemeEngine.getInstance().getTheme().animationSpeed
         view.animate().cancel()
-        if (speed <= 0 || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        if (!KclMotion.enabled()) {
             view.scaleX = 1f
             view.scaleY = 1f
             return
         }
-        view.scaleX = 0.94f
-        view.scaleY = 0.94f
+        view.scaleX = 0.95f
+        view.scaleY = 0.95f
         view.animate().scaleX(1f).scaleY(1f).setStartDelay(0)
-            .setDuration((speed * 45L + 90L).coerceIn(120L, 235L))
-            .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+            .setDuration(KclMotion.duration(175L))
+            .setInterpolator(KclMotion.settle)
             .start()
     }
 
     private fun showRightMenu() {
         val menu = binding.rightMenu
+        menu.animate().cancel()
+        if (menu.visibility != View.VISIBLE) {
+            menu.translationX = rightMenuWidth.toFloat()
+            menu.alpha = 0.62f
+        }
         menu.visibility = View.VISIBLE
-        menu.translationX = rightMenuWidth.toFloat()
-        menu.animate().translationX(0f).setDuration(200).start()
         fixSkinViewerPosition(false)
+        if (!KclMotion.enabled()) {
+            menu.translationX = 0f
+            menu.alpha = 1f
+            return
+        }
+        menu.animate().translationX(0f).alpha(1f).setStartDelay(0)
+            .setInterpolator(KclMotion.settle).setDuration(KclMotion.duration(265L)).start()
     }
 
     private fun hideRightMenu() {
         val menu = binding.rightMenu
+        if (menu.visibility != View.VISIBLE) return
+        menu.animate().cancel()
         rightMenuWidth = menu.width
         // 记录皮肤当前宽度（隐藏后内容区扩展，用于固定皮肤位置）
         val ui = UIManager.instance.currentUI
         if (ui is MainUI) {
             skinViewerWidth = ui.contentView.findViewById<View>(R.id.skin_viewer).width
         }
-        menu.animate().translationX(rightMenuWidth.toFloat()).setDuration(200).withEndAction {
+        val finish = Runnable {
             menu.visibility = View.GONE
             menu.translationX = 0f
+            menu.alpha = 1f
             fixSkinViewerPosition(true)
-        }.start()
+        }
+        if (!KclMotion.enabled()) {
+            finish.run()
+            return
+        }
+        menu.animate().translationX(rightMenuWidth.toFloat()).alpha(0.62f).setStartDelay(0)
+            .setInterpolator(KclMotion.exit).setDuration(KclMotion.duration(180L))
+            .withEndAction(finish).start()
     }
 
     /**
@@ -1138,7 +1165,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     private fun createBackground(): GradientDrawable {
         return GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xFFE2FFF6.toInt(), 0xFF78C9BE.toInt())
+            intArrayOf(0xE4E6FFF7.toInt(), 0xB989DCCB.toInt())
         ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = ConvertUtils.dip2px(this@MainActivity, 15f).toFloat()
@@ -1147,17 +1174,15 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     private fun playAnim() {
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-        if (speed <= 0) return
-        val speedMillis = (speed * 70L + 60L).coerceIn(150L, 430L)
-        val ease = android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f)
+        if (!KclMotion.enabled()) return
+        val speedMillis = KclMotion.duration(275L)
+        val ease = KclMotion.settle
         val distance = ConvertUtils.dip2px(this, 12f).toFloat()
         listOf(binding.leftMenu to -distance, binding.uiLayout to 0f, binding.rightMenu to distance)
             .forEachIndexed { index, (panel, from) ->
                 panel.animate().cancel()
                 panel.translationX = from
-                panel.alpha = 0.55f
+                panel.alpha = 0.70f
                 panel.animate().translationX(0f).alpha(1f).setInterpolator(ease)
                     .setDuration(speedMillis).setStartDelay(index * 24L).start()
             }
@@ -1202,6 +1227,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     fun setupLiveBackground() {
+        updateKclBackdrop()
         if (shouldPlayVideo()) {
             binding.videoView.visibility = View.VISIBLE
             binding.videoView.setVideoPath(FCLPath.LIVE_BACKGROUND_PATH)

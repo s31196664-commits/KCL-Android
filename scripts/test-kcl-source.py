@@ -9,7 +9,7 @@ manifest=xml('AndroidManifest.xml')
 app=manifest.getroot().find('application')
 g=(p/'FCL/build.gradle.kts').read_text(encoding='utf-8')
 assert 'applicationId = "com.kcl.launcher"' in g, 'Independently installable KCL package ID'
-assert 'versionCode = 100' in g and 'versionName = "1.0.0"' in g
+assert 'versionCode = 101' in g and 'versionName = "1.0.1"' in g
 assert (xml('res/values/strings.xml').getroot().find("string[@name='app_name']").text=='KCL'), 'KCL label'
 assert app.attrib[android+'icon']=='@mipmap/ic_launcher','KCL launcher icon wired'
 path=(m/'java/com/tungsten/fclauncher/utils/FCLPath.java').read_text(encoding='utf-8')
@@ -17,7 +17,13 @@ assert '/KCL/.minecraft' in path and '/FCL/' not in path,'Game storage remains s
 main=xml('res/layout/activity_main.xml')
 for name in ('home','manage','download','controller','setting','account','version_card','start','ui_layout'):
  assert any(e.attrib.get(android+'id')=='@+id/'+name for e in main.iter()),'Missing launcher action: '+name
-assert any(e.tag.endswith('KclLandscapeView') for e in xml('res/layout/ui_main.xml').iter()),'New native home panel'
+order = list(main.getroot())
+backdrop = next(i for i,e in enumerate(order) if e.tag.endswith('KclLandscapeView'))
+assert backdrop < next(i for i,e in enumerate(order) if e.get(android+'id') == '@+id/right_menu')
+for name in ('kcl_glass_panel', 'kcl_glass_rail'):
+    gradient = next(xml(f'res/drawable/{name}.xml').iter('gradient'))
+    assert all(int(gradient.attrib[android + stop][1:3],16) < 128
+               for stop in ('startColor','centerColor','endColor')), f'{name} tint hides the backdrop'
 code=(m/'java/com/tungsten/fcl/activity/MainActivity.kt').read_text(encoding='utf-8')
 assert 'checkVulkanThenLaunch(selectedProfile, versionId)' in code,'Native launch chain retained'
 assert 'QuarkPromo.interceptLaunch' not in code and 'UpdateChecker.getInstance().checkAuto' not in code,'KCL does not invoke upstream promotion or updater at launch'

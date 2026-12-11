@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
 import com.tungsten.fcl.activity.MainActivity;
+import com.tungsten.fcl.kcl.KclUpdates;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
 import com.tungsten.fclcore.mod.RemoteModCache;
@@ -97,11 +98,10 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
     public void onButtonClick(LauncherSettingTag tag) {
         switch (tag) {
             case CHECK_UPDATE:
+                KclUpdates.check(getActivity(), false);
+                break;
             case SHOW_CHANGELOG:
-                new FCLAlertDialog.Builder(getContext())
-                        .setMessage(getContext().getString(R.string.kcl_preview_updates))
-                        .setPositiveButton(() -> {})
-                        .create().show();
+                KclUpdates.check(getActivity(), true);
                 break;
             case EXPORT_LOG:
                 exportLog();

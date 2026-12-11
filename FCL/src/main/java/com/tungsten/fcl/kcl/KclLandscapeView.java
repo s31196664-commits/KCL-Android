@@ -14,7 +14,6 @@ import android.view.View;
 public final class KclLandscapeView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF(0, 0, 560, 300);
-    private final Path mask = new Path();
     private final Path polygon = new Path();
     private final LinearGradient sky = new LinearGradient(40, 5, 450, 300,
             new int[] {0xFF12303C, 0xFF26646C, 0xFF0C2636},
@@ -26,7 +25,6 @@ public final class KclLandscapeView extends View {
 
     public KclLandscapeView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mask.addRoundRect(bounds, 24, 24, Path.Direction.CW);
     }
 
     @Override
@@ -36,7 +34,6 @@ public final class KclLandscapeView extends View {
         if (sx <= 0 || sy <= 0) return;
         c.save();
         c.scale(sx, sy);
-        c.clipPath(mask);
         paint.setShader(sky);
         c.drawRect(bounds, paint);
         paint.setShader(null);
@@ -78,11 +75,6 @@ public final class KclLandscapeView extends View {
         paint.setShader(tint);
         c.drawRect(bounds, paint);
         paint.setShader(null);
-        paint.setColor(0x8896D4CE);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.2f);
-        c.drawRoundRect(new RectF(1, 1, 559, 299), 24, 24, paint);
-        paint.setStyle(Paint.Style.FILL);
         c.restore();
     }
 

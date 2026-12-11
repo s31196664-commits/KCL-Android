@@ -1,44 +1,66 @@
-# KCL Android 1.0.0
+# KCL Android
 
-KCL 的横屏 Android 版，用来管理和运行 **Minecraft Java 版**。这是独立于 KCL Windows 版的项目，安装包、目录、设置和账号均分开。
+<img src="FCL/src/main/res/drawable-nodpi/kcl_mark.png" alt="KCL 图标" width="96">
 
-支持 **Android 8.0（API 26）及以上的 ARM64 手机**。安装包内置 Java 8、17、21、25，不包含 Minecraft 游戏文件。游戏、渲染器和模组兼容性会因机型而异。
+KCL Android 是 KK 做的横屏启动器，用来在安卓手机上装、管和玩 **Minecraft Java 版**。第一次打开，左边是下载、实例和触控布局，右边是账号、当前版本和启动按钮。横着拿手机时，换版本和开游戏都在拇指能碰到的地方。
 
-## 安装与使用
+当前源码版本为 **1.0.1**（`versionCode 101`）。手机端有自己的安装包、游戏目录和账号设置。电脑上用的那套请见 [KCL Windows](https://github.com/s31196664-commits/KCL)。
 
-1. 在 NAS 的「杂项 / kcl手机启动器」下载 `KCL-Android-1.0.0-arm64.apk`。如需核对文件是否完整，可对照同目录的 `KCL-Android-1.0.0-SHA256.txt`。
-2. 打开 APK 安装。此前安装过 KCL Android 0.1.0 的用户可以直接覆盖安装，包名和签名不变。不要先卸载，以免清除应用内的账号或设置。
-3. 首次打开时确认协议并授权访问游戏目录，然后点击「安装」准备本地运行库。已完成的组件会保留，失败时可以重试；这一步不需要下载 Java。
-4. 到「下载」选游戏版本，下载后回到首页选择账号和版本，再点击「启动」。按需要在「设置」调整渲染器和内存，在「触控」修改布局。
+## 先装起来
 
-## 界面与功能
+- **手机要求**：Android 8.0（API 26）及以上，系统须支持 `arm64-v8a`。有些手机的处理器是 64 位，系统却是 32 位，这种情况装不了 ARM64 包。
+- **安装包**：到 KCL 的 NAS「杂项 → kcl手机启动器」找对应的 `KCL-Android-<版本>-arm64.apk` 和 SHA-256 校验文件。这个仓库提供源码，NAS 上实际可下载的版本以目录为准。
+- **从旧版升级**：官方签名一致的 0.1.0 和 1.0.0 可以覆盖安装。先别卸载旧版，否则 Android 可能会清掉应用自己的账号和设置。升级前也可以备份存档。
 
-- 左边是首页、实例管理、下载、触控布局、联机和设置；右边集中放账号、当前版本和启动按钮。
-- 首页是薄荷青玻璃面板和方块岛插画，常用操作集中在右侧。保留版本、模组、触控布局和联机管理。
-- 1.0.0 统一各语言可见的启动器名称、登录页、默认控制布局、协议和关于页，并移除上游公告、推广及旧更新入口。旧整合包照常导入。
-- 运行库安装限制为两个后台任务。解包复用缓冲区，Java 修补成功后才记为已安装；启动不再定期清空整份缓存。
-- 共享目录位于手机存储下的 `KCL/.minecraft`。应用内设置与其他启动器分开，不会读取 Windows 版的账号文件。
-- 安装包未内置 KCL 专用的 Microsoft 应用 ID，Microsoft 正版登录暂未启用。正版游戏账号与供启动器申请的应用 ID 是两回事。
-- 游戏、模组、渲染插件或整合包功能仍可能访问各自的第三方资源服务。发布文件同时附上对应源码。
+首次打开时，按提示确认协议、授权访问游戏目录，再点「安装」准备本地运行库。ARM64 包带了 Java 8、17、21 和 25，这一步用的是包内文件。安装中途失败的话，检查剩余空间再重试，已经装好的组件会保留。
 
-## 排查
+接着到「下载」挑一个原版版本，回首页选好账号和版本，点「启动」。第一次试机可以先开一个原版存档，确认能进游戏后再加加载器、模组或光影。安装包里没有 Minecraft 游戏文件，游戏由启动器按所选版本下载。
 
-- 如果提示架构不符，请确认系统也运行在 64 位环境。一个 64 位处理器搭配 32 位 Android 系统，仍不适用此安装包。
-- 如果运行库安装中断，确认手机有足够的存储空间，然后回到安装页重试。
-- 如果游戏闪退，先用未装模组的同版本测试，再调整渲染器；反馈时请附上机型、Android 版本、游戏版本和相关日志。
+## 平时怎么玩
 
-## 构建
+| 想做什么 | 去哪里 |
+| --- | --- |
+| 玩不同版本，或者把两套模组分开 | 在「下载」选版本和兼容的加载器，在「实例管理」整理已有版本。安装 Forge、NeoForge、Fabric 或 Quilt 前，先看所选游戏版本是否支持。 |
+| 接着玩已经存好的整合包 | 从实例管理导入适用的整合包。需要手动搬存档时，可在共享存储的 `KCL/.minecraft` 中找游戏数据。独立实例的存档以该实例实际目录为准。 |
+| 把不顺手的按键挪一挪 | 到「触控」编辑布局。刚上手时，可以先把跳跃、潜行和背包放在自己够得着的位置。 |
+| 和朋友一起玩 | 从左栏进入「联机」查看组网选项，也可以在游戏里用 Java 版的多人游戏。联机能否建立连接取决于网络和所用方式。 |
+| 遇到黑屏、花屏或闪退 | 到「设置」查看渲染器和内存选项。先用同版本原版复测，再一次改一个选项，比较容易找出问题。 |
 
-安装 JDK 17 或 21、Android SDK Platform 35、Build Tools 35.0.0、NDK 27.0.12077973，以及 Android SDK 的 CMake 3.22.1。设置 ANDROID_HOME；使用仓库中的 Gradle Wrapper。
+账号页可以添加本地离线账号。默认构建未配置 KCL 的 Microsoft 应用 ID，正版登录需要项目维护者配置获准的客户端 ID。离线账号适合本地单人，有正版验证要求的服务器仍按其规则认证。
 
-Windows 示例：
+## 1.0.1 改了什么
 
-    .\gradlew.bat :FCL:assembleRelease -Darch=arm64
+- 首页壁纸铺到了两边玻璃面板后面，底色淡了一些，薄荷青侧栏还能看见背景。侧栏开合、页面方向切换和按钮按压用了各自较短的动效。
+- 「设置 → 启动器」添加了手动检查更新和版本说明。点开时会从 NAS 读取 `update.json`，确认下载后校验清单签名、APK 的 SHA-256、包名、版本和证书，最后交给 Android 系统安装。更新查询只请求文件信息，不附带账号或游戏记录。
+- 保留了 1.0.0 的首次安装改进。运行库解包最多并行两项，Java 修补成功后才标为已安装。旧版整合包仍可按原来的方式导入。
 
-若未设置自有签名，构建脚本会使用 Android 调试证书。维护安装包升级时请给自己的 PKCS#12 签名文件配置 KCL_SIGNING_FILE 和 KCL_SIGNING_PASSWORD 环境变量，签名别名使用 kcl-android。不要把签名私钥或口令提交到源码。
+如果反馈问题，带上手机型号、Android 版本、游戏版本、加载器、渲染器和能复现的步骤。闪退日志也可以附上，发之前记得删掉账号令牌、密钥和私人路径。
 
-版本文件位于 FCL/build/outputs/apk/release。使用 KCL_MICROSOFT_CLIENT_ID 指定获准的 KCL 应用 ID；使用 KCL_CURSEFORGE_API_KEY 可选地配置发布者自己的 CurseForge API Key。前者是公开 Client ID，不是客户端密钥。
+## 从源码构建
+
+需要 **JDK 17 或 21**、**Android SDK Platform 35**、**Build Tools 35.0.0**、**NDK 27.0.12077973** 和 Android SDK 的 **CMake 3.22.1**。将 `ANDROID_HOME` 指向 SDK，再在仓库根目录运行 Gradle Wrapper。
+
+```powershell
+.\gradlew.bat :FCL:assembleRelease -Darch=arm64
+```
+
+```bash
+./gradlew :FCL:assembleRelease -Darch=arm64
+```
+
+APK 在 `FCL/build/outputs/apk/release/`。默认使用本机 Android 调试证书，适合自己试装。要覆盖自己的旧构建，需继续使用当时那张证书。发布者可通过 `KCL_SIGNING_FILE` 和 `KCL_SIGNING_PASSWORD` 配置 PKCS#12 文件，签名别名为 `kcl-android`。如已获得对应的 Microsoft 应用授权，可设置 `KCL_MICROSOFT_CLIENT_ID`。使用自己的 CurseForge API Key 时，可设置 `KCL_CURSEFORGE_API_KEY`。签名私钥和口令留在构建机。
+
+仓库里的 `scripts/test-kcl-source.py` 检查包名、资源和运行库安装逻辑。构建后，可把 APK 路径传给 `scripts/test-kcl-apk.py`，检查 APK 内容、ARM64 原生库和内置 Java 版本。维护更新源时，`scripts/make-kcl-feed.py` 使用 Python 3.11+ 和 `cryptography` 生成签名清单。先上传并核对 APK，再替换 NAS 上的 `update.json`。
+
+## 源码从哪看起
+
+| 位置 | 内容 |
+| --- | --- |
+| [`FCL/`](FCL/) | Android 主模块。界面和实例管理、游戏启动、触控设置、资源和 JNI 都从这里进入。 |
+| [`FCL/…/fcl/kcl/`](FCL/src/main/java/com/tungsten/fcl/kcl/) | KCL 的首页背景、界面动效、手动更新和更新校验。 |
+| [`LWJGL/`](LWJGL/)、[`Terracotta/`](Terracotta/)、[`ZipFileSystem/`](ZipFileSystem/) | Android 上的 LWJGL 适配、联机组网封装和 ZIP 文件系统。 |
+| [`scripts/`](scripts/) | 源码与 APK 检查、更新清单生成等维护工具。 |
 
 ## 上游与许可
 
-本项目从 GPL-3.0 的 [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher) 派生。上游基于 HMCL 的启动器核心和 Amethyst-Android 的运行后端。保留上游及其第三方贡献的版权与许可证。请参阅 [LICENSE](LICENSE) 和 [上游依赖清单](docs/upstream-README-zh.md)；该清单包含 Android OpenJDK 等预编译依赖的来源。KCL 与 Mojang、Microsoft、HMCL 或 Fold Craft Launcher 没有隶属关系。
+KCL Android 派生自 [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher)，沿用其基于 HMCL 的启动核心和 Amethyst-Android 运行后端。感谢上游维护者打下的基础。项目采用 [GPL-3.0](LICENSE)，上游源码版本、依赖来源和各自的许可见 [上游版本记录](docs/upstream-revision.txt)和[上游依赖清单](docs/upstream-README-zh.md)。KCL 由社区维护，与 Mojang、Microsoft 和上游项目独立。

@@ -13,6 +13,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <com.tungsten.fcl.kcl.KclLandscapeView
+        android:id="@+id/kcl_landscape"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/left_menu"
         android:layout_width="wrap_content"
@@ -20,7 +30,7 @@
         android:background="@drawable/kcl_glass_rail"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="100dp"
+        android:elevation="6dp"
         android:paddingStart="5dp"
         android:paddingTop="10dp"
         android:paddingEnd="5dp"
@@ -109,7 +119,7 @@
         android:background="@drawable/kcl_glass_panel"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="100dp"
+        android:elevation="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintWidth_percent="0.29">
 
@@ -153,7 +163,7 @@
                     android:id="@+id/avatar"
                     android:layout_width="52dp"
                     android:layout_height="52dp"
-                    android:elevation="50dp"
+                    android:elevation="2dp"
                     android:focusable="true"
                     android:stateListAnimator="@xml/anim_scale_large"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -197,6 +207,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
                 android:layout_marginBottom="10dp"
+                android:background="@drawable/kcl_glass_rail"
                 android:clickable="true"
                 android:focusable="true"
                 android:paddingStart="8dp"
@@ -279,11 +290,11 @@
                 android:layout_marginHorizontal="10dp"
                 android:layout_marginBottom="10dp"
                 android:clickable="true"
-                android:elevation="200dp"
+                android:elevation="3dp"
                 android:focusable="true"
                 android:minHeight="48dp"
                 android:paddingVertical="10dp"
-                android:stateListAnimator="@xml/anim_scale"
+                android:stateListAnimator="@xml/kcl_press"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent">
@@ -335,6 +346,7 @@
         android:id="@+id/ui_layout"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:clipChildren="false"
         app:layout_constraintEnd_toStartOf="@id/right_menu"
         app:layout_constraintStart_toEndOf="@+id/left_menu" />
 

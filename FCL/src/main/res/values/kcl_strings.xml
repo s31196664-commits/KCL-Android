@@ -1,5 +1,11 @@
 <resources>
     <string name="kcl_minecraft_edition">Minecraft Java Edition</string>
     <string name="kcl_action_home">Home</string>
-    <string name="kcl_preview_updates">Download new KCL Android builds from the release page. Automatic updates are not configured for this preview.</string>
+    <string name="kcl_update_checking">Checking for updates…</string>
+    <string name="kcl_update_current">KCL %1$s is up to date.</string>
+    <string name="kcl_update_available">Update available</string>
+    <string name="kcl_update_download">Download update</string>
+    <string name="kcl_update_downloading">Downloading and verifying the APK…</string>
+    <string name="kcl_update_failed">The KCL update failed. Check your connection or download the APK from the release folder.</string>
+    <string name="kcl_update_install_permission">Allow KCL to install apps in Android settings, then return and select Download update again.</string>
 </resources>
