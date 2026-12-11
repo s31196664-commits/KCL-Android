@@ -1,0 +1,5 @@
+<resources>
+    <string name="kcl_minecraft_edition">Minecraft Java Edition</string>
+    <string name="kcl_action_home">Home</string>
+    <string name="kcl_preview_updates">Download new KCL Android builds from the release page. Automatic updates are not configured for this preview.</string>
+</resources>

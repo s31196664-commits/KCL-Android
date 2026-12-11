@@ -17,7 +17,6 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.BounceInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -40,13 +39,11 @@ import com.mio.device.supportFor
 import com.mio.download.DownloadManager
 import com.mio.manager.RendererManager
 import com.mio.plugin.DriverPlugin
-import com.mio.promo.QuarkPromo
 import com.mio.ui.dialog.RendererSelectDialog
 import com.mio.ui.dialog.VulkanCheckDialog
 import com.mio.ui.popup.VersionSwitchPopup
 import com.mio.util.AnimUtil
 import com.mio.util.AnimUtil.Companion.interpolator
-import com.mio.util.AnimUtil.Companion.startAfter
 import com.mio.util.DisplayUtil
 import com.mio.util.GuideStep
 import com.mio.util.GuideTag
@@ -68,7 +65,6 @@ import com.tungsten.fcl.ui.download.modpack.LocalModpackPage
 import com.tungsten.fcl.ui.main.MainUI
 import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
-import com.tungsten.fcl.upgrade.UpdateChecker
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.auth.Account
@@ -204,15 +200,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
         binding.apply {
             uiLayout.post {
-                ThemeEngine.getInstance().registerEvent(leftMenu) {
-                    leftMenu.background = GradientDrawable().apply {
-                        setColor(ThemeEngine.getInstance().getTheme().getColor())
-                        shape = GradientDrawable.RECTANGLE
-                        ConvertUtils.dip2px(this@MainActivity, 8f).toFloat().apply {
-                            cornerRadii = floatArrayOf(0f, 0f, this, this, this, this, 0f, 0f)
-                        }
-                    }
-                }
 
                 account.setOnClickListener(this@MainActivity)
                 versionCard.setOnClickListener(this@MainActivity)
@@ -348,7 +335,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     startActivity(Intent(this@MainActivity, ShellActivity::class.java))
                     true
                 }
-                UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
                 if (!checkNotificationPermission() && getSharedPreferences(
                         "launcher",
                         MODE_PRIVATE
@@ -855,7 +841,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 .interpolator(OvershootInterpolator()).start()
             return
         }
-        QuarkPromo.interceptLaunch(this) {
+        run {
             val selectedProfile = Profiles.getSelectedProfile()
             DriverPlugin.selected = runCatching {
                 DriverPlugin.driverList.find {
@@ -1145,61 +1131,31 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     private fun createBackground(): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFFE2FFF6.toInt(), 0xFF78C9BE.toInt())
+        ).apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 8f).toFloat()
-            setStroke(
-                ConvertUtils.dip2px(this@MainActivity, 1f),
-                ThemeEngine.getInstance().getTheme().getColor2()
-            )
+            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 15f).toFloat()
+            setStroke(ConvertUtils.dip2px(this@MainActivity, 1f), 0x99F1FFF9.toInt())
         }
     }
 
     private fun playAnim() {
-        binding.apply {
-            val speed = ThemeEngine.getInstance().getTheme().animationSpeed
-            AnimUtil.playTranslationX(
-                listOf(leftMenu),
-                speed * 100L,
-                -100f,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val speed = ThemeEngine.getInstance().getTheme().animationSpeed
+        if (speed <= 0) return
+        val speedMillis = (speed * 70L + 60L).coerceIn(150L, 430L)
+        val ease = android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f)
+        val distance = ConvertUtils.dip2px(this, 12f).toFloat()
+        listOf(binding.leftMenu to -distance, binding.uiLayout to 0f, binding.rightMenu to distance)
+            .forEachIndexed { index, (panel, from) ->
+                panel.animate().cancel()
+                panel.translationX = from
+                panel.alpha = 0.55f
+                panel.animate().translationX(0f).alpha(1f).setInterpolator(ease)
+                    .setDuration(speedMillis).setStartDelay(index * 24L).start()
             }
-            AnimUtil.playTranslationX(
-                listOf(rightMenu),
-                speed * 100L,
-                100f,
-                0f
-            ).forEach {
-                it.interpolator(BounceInterpolator()).start()
-            }
-            AnimUtil.playTranslationY(
-                listOf(start, versionCard),
-                speed * 100L,
-                -200f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationY(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                -300f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-            AnimUtil.playTranslationX(
-                listOf(home, manage, download, controller, multiplayer, setting, back),
-                speed * 100L,
-                -100f,
-                0f
-            ).forEachIndexed { index, objectAnimator ->
-                objectAnimator.interpolator(BounceInterpolator()).startAfter((index + 1) * 100L)
-            }
-        }
     }
 
     fun checkNotificationPermission(): Boolean {

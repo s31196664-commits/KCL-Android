@@ -17,7 +17,7 @@
         android:id="@+id/left_menu"
         android:layout_width="wrap_content"
         android:layout_height="0dp"
-        android:background="@drawable/bg_game_menu"
+        android:background="@drawable/kcl_glass_rail"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="100dp"
@@ -33,6 +33,7 @@
             android:id="@+id/home"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/kcl_action_home"
             android:src="@drawable/ic_baseline_home_24"
             app:layout_constraintBottom_toTopOf="@id/manage"
             app:layout_constraintStart_toStartOf="parent"
@@ -53,6 +54,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:contentDescription="@string/download"
             android:src="@drawable/ic_baseline_cloud_download_24"
             app:layout_constraintBottom_toTopOf="@id/controller"
             app:layout_constraintStart_toStartOf="parent"
@@ -104,12 +106,12 @@
         android:id="@+id/right_menu"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_right_menu"
+        android:background="@drawable/kcl_glass_panel"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="100dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintWidth_percent="0.25">
+        app:layout_constraintWidth_percent="0.29">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/right_menu_content"
@@ -279,6 +281,7 @@
                 android:clickable="true"
                 android:elevation="200dp"
                 android:focusable="true"
+                android:minHeight="48dp"
                 android:paddingVertical="10dp"
                 android:stateListAnimator="@xml/anim_scale"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -309,7 +312,7 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@id/icon_start"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:use_theme_color="true" />
+                    android:textColor="#103737" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

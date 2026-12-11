@@ -461,7 +461,7 @@ void create_sdl_hooks(bytehook_hook_all_t bytehook_hook_all_p) {
                                                                  &custom_SDL_SetWindowSize_Func,
                                                                  NULL, NULL);
     LOG_TO_I(
-            "SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=%p GetWindowFromEvent=%p GetWindowFromID=%p LoadFunction=%p CreateWindow=%p CreateWindowWithProps=%p LoadObject=%p UnloadObject=%p DestroyWindow=%p SetWindowSize=%p",
+            "SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=%p GetWindowFromEvent=%p GetWindowFromID=%p CreateWindow=%p CreateWindowWithProps=%p LoadObject=%p UnloadObject=%p DestroyWindow=%p SetWindowSize=%p",
             stub_SDL_InitSubSystem, stub_SDL_GetWindowFromEvent, stub_SDL_GetWindowFromID,
             stub_SDL_CreateWindow, stub_SDL_CreateWindowWithProperties,
             stub_SDL_LoadObject, stub_SDL_UnloadObject, stub_SDL_DestroyWindow,

@@ -89,7 +89,6 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
                 }).show();
             }
         });
-        checkAnnouncement();
 
         // 皮肤渲染随页面挂载/回收恢复与暂停（替代原 onStart/onStop 生命周期）
         getContentView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

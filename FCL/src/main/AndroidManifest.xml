@@ -31,7 +31,7 @@
 
     <application
         android:name=".FCLApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:allowNativeHeapPointerTagging="false"
         android:appCategory="game"
         android:dataExtractionRules="@xml/data_extraction_rules"

@@ -1,0 +1,5 @@
+<resources>
+    <string name="kcl_minecraft_edition">Minecraft Java 版</string>
+    <string name="kcl_action_home">首页</string>
+    <string name="kcl_preview_updates">KCL 预览版暂未配置自动更新。请从原下载页面获取新版。</string>
+</resources>
